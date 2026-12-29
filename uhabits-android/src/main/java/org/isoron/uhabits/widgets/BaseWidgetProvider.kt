@@ -75,7 +75,7 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
             val dims = getDimensionsFromOptions(context, options)
             widget.setDimensions(dims)
             updateAppWidget(manager, widget)
-        } catch (e: RuntimeException) {
+        } catch (e: Throwable) {
             drawErrorWidget(context, manager, widgetId, e)
             e.printStackTrace()
         }
@@ -102,10 +102,17 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
     ) {
         updateDependencies(context)
         context.setTheme(R.style.WidgetTheme)
-        Thread {
-            Looper.prepare()
-            for (id in widgetIds) update(context, manager, id)
-        }.start()
+        Looper.getMainLooper().let { mainLooper ->
+            android.os.Handler(mainLooper).post {
+                for (id in widgetIds) {
+                    try {
+                        update(context, manager, id)
+                    } catch (e: Throwable) {
+                        drawErrorWidget(context, manager, id, e)
+                    }
+                }
+            }
+        }
     }
 
     protected fun getHabitsFromWidgetId(widgetId: Int): List<Habit> {
@@ -127,16 +134,15 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         context: Context,
         manager: AppWidgetManager,
         widgetId: Int,
-        e: RuntimeException
+        e: Throwable
     ) {
         val errorView = RemoteViews(context.packageName, R.layout.widget_error)
-        if (e is HabitNotFoundException) {
-            errorView.setCharSequence(
-                R.id.label,
-                "setText",
-                context.getString(R.string.habit_not_found)
-            )
+        val message = if (e is HabitNotFoundException) {
+            context.getString(R.string.habit_not_found)
+        } else {
+            context.getString(R.string.kr_widget_error) + "\n" + (e.message ?: e.javaClass.simpleName)
         }
+        errorView.setCharSequence(R.id.label, "setText", message)
         manager.updateAppWidget(widgetId, errorView)
     }
 
@@ -150,7 +156,7 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
             val options = manager.getAppWidgetOptions(widgetId)
             widget.setDimensions(getDimensionsFromOptions(context, options))
             updateAppWidget(manager, widget)
-        } catch (e: RuntimeException) {
+        } catch (e: Throwable) {
             drawErrorWidget(context, manager, widgetId, e)
             e.printStackTrace()
         }

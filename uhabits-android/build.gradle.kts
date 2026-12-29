@@ -51,8 +51,8 @@ android {
     }
 
     defaultConfig {
-        versionCode = 15
-        versionName = "0.9.5-kr"
+        versionCode = 16
+        versionName = "0.9.6-kr"
         minSdk = 28
         targetSdk = 36
         applicationId = "com.emreercanx.kalipritmi"

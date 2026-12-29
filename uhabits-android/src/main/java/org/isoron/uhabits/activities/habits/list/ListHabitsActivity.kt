@@ -172,10 +172,14 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             }
         }
 
+        try {
+            appComponent.widgetUpdater.updateWidgets()
+        } catch (e: Exception) {
+            Log.e("ListHabitsActivity", "Widget update failed", e)
+        }
         taskRunner.run {
             try {
                 AutoBackup(this@ListHabitsActivity).run()
-                appComponent.widgetUpdater.updateWidgets()
             } catch (e: Exception) {
                 Log.e("ListHabitActivity", "TaskRunner failed", e)
             }
