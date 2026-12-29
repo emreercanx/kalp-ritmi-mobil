@@ -11,7 +11,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.ui.screens.habits.show.views.KrCardState
@@ -21,9 +24,13 @@ import org.isoron.uhabits.databinding.ShowHabitKrBinding
 class KrCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
     private val binding = ShowHabitKrBinding.inflate(LayoutInflater.from(context), this)
     private var color: Int = 0
+    private var habitId: Long? = null
+    private val notesStore by lazy { KrNotesStore(context) }
+    private var notesContainer: LinearLayout? = null
 
     fun setState(state: KrCardState) {
         color = state.theme.color(state.color).toInt()
+        habitId = state.habitId
         binding.krTitle.setTextColor(color)
         val content = binding.krContent
         content.removeAllViews()
@@ -61,6 +68,9 @@ class KrCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, 
             content.addView(tv)
         }
 
+        // Notlar
+        content.addView(notesSection())
+
         // Aylık trend
         content.addView(sectionTitle("Son 6 ay"))
         content.addView(bars(state.monthTrend))
@@ -70,6 +80,111 @@ class KrCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, 
         content.addView(bars(state.weekdayTrend))
 
         postInvalidate()
+    }
+
+    private fun notesSection(): LinearLayout {
+        val wrap = LinearLayout(context)
+        wrap.orientation = LinearLayout.VERTICAL
+        wrap.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+
+        wrap.addView(sectionTitle("Notlarım"))
+
+        val row = LinearLayout(context)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+
+        val input = EditText(context)
+        input.hint = "Yeni not\u2026"
+        input.textSize = 14f
+        input.maxLines = 3
+        val ilp = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+        input.layoutParams = ilp
+        row.addView(input)
+
+        val add = Button(context)
+        add.text = "Ekle"
+        add.textSize = 13f
+        add.isAllCaps = false
+        add.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        row.addView(add)
+        wrap.addView(row)
+
+        val list = LinearLayout(context)
+        list.orientation = LinearLayout.VERTICAL
+        list.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+        notesContainer = list
+        wrap.addView(list)
+
+        add.setOnClickListener {
+            val habit = habitId ?: return@setOnClickListener
+            val text = input.text.toString().trim()
+            if (text.isEmpty()) return@setOnClickListener
+            notesStore.add(habit, text)
+            input.setText("")
+            refreshNotes()
+        }
+        refreshNotes()
+        return wrap
+    }
+
+    private fun refreshNotes() {
+        val container = notesContainer ?: return
+        container.removeAllViews()
+        val habit = habitId ?: return
+        val notes = notesStore.list(habit)
+        if (notes.isEmpty()) {
+            val empty = TextView(context)
+            empty.text = "Henüz not yok."
+            empty.textSize = 12f
+            empty.setTextColor(0xFF888888.toInt())
+            container.addView(empty)
+            return
+        }
+        for (note in notes) {
+            val row = LinearLayout(context)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = android.view.Gravity.CENTER_VERTICAL
+            row.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+
+            val tv = TextView(context)
+            tv.text = note.text
+            tv.textSize = 14f
+            tv.setTextColor(context.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary)).let {
+                val c = it.getColor(0, 0xFF333333.toInt()); it.recycle(); c
+            })
+            tv.layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+            tv.setPadding(dp(4f), dp(6f), dp(4f), dp(6f))
+            tv.setOnClickListener { editNote(note) }
+            row.addView(tv)
+
+            val del = TextView(context)
+            del.text = "\u00D7"
+            del.textSize = 18f
+            del.setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
+            del.setTextColor(color)
+            del.setOnClickListener {
+                notesStore.delete(note.id)
+                refreshNotes()
+            }
+            row.addView(del)
+            container.addView(row)
+        }
+    }
+
+    private fun editNote(note: KrNote) {
+        val input = EditText(context)
+        input.setText(note.text)
+        input.textSize = 14f
+        input.maxLines = 5
+        AlertDialog.Builder(context)
+            .setTitle("Notu düzenle")
+            .setView(input)
+            .setPositiveButton("Kaydet") { _, _ ->
+                notesStore.update(note.id, input.text.toString())
+                refreshNotes()
+            }
+            .setNegativeButton("Vazgeç", null)
+            .show()
     }
 
     private fun sectionTitle(text: String): TextView {

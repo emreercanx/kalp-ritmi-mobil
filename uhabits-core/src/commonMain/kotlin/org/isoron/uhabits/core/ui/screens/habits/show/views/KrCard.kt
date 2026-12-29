@@ -25,6 +25,7 @@ data class KrRate(
 )
 
 data class KrCardState(
+    val habitId: Long? = null,
     val color: PaletteColor,
     val milestones: List<KrMilestone>,
     val currentStreak: Int,
@@ -180,6 +181,7 @@ object KrCardPresenter {
         }
 
         return KrCardState(
+            habitId = habit.id,
             color = habit.color,
             milestones = milestones,
             currentStreak = current,

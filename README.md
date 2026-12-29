@@ -4,7 +4,7 @@ Obsidian'daki **Kalp Ritmi / Ritim** eklentisinin özelliklerini, **Loop Habit T
 
 - **Paket:** `com.emreercanx.kalipritmi` (Loop'un `org.isoron.uhabits` paketiyle çakışmaz; Loop'un üzerine kurulmaz)
 - **Uygulama adı:** Kalp Ritmi
-- **Sürüm:** 0.4.0-kr
+- **Sürüm:** 0.5.0-kr
 - **Temel:** [iSoron/uhabits](https://github.com/iSoron/uhabits) (GPLv3)
 - **Lisans:** GPLv3 — `LICENSE.txt` ve `NOTICE.md` korunmuştur.
 
@@ -14,7 +14,7 @@ Obsidian'daki **Kalp Ritmi / Ritim** eklentisinin özelliklerini, **Loop Habit T
 - [x] **Kademe 1 — Alışkanlık düzenleme ekranı:** model + DB (migration 27) + düzenleme ekranında "Kalp Ritmi" bölümü (simge, günün bölümü, bırakma, minimum sürüm, hızlı değer, haftalık hedef, belirli günler, şundan sonra, mola)
 - [x] **Kademe 2 — Ana liste:** hızlı değer (sayısal hücreye dokununca ekleme, uzun basınca düzenleme), Perfect day / Bugün göstergesi, günün bölümüne göre gruplama, atla (skip) varsayılan açık
 - [x] **Kademe 3 — Detay ve analiz:** detay ekranında Kalp Ritmi kartı (güncel/en uzun seri, rozetler, 30 gün skoru, hafta/ay/tümü özeti, son 6 ay ve haftanın günleri trendi, bırakma/minimum/haftalık hedef/hızlı değer/mola bilgileri)
-- [ ] Kademe 4 — Notlar
+- [x] **Kademe 4 — Notlar:** detay ekranında "Notlarım" bölümü (hızlı not ekleme, düzenleme, silme; SQLite, migration 28)
 - [ ] Kademe 5 — Yapılacaklar ve Plan
 - [ ] Kademe 6 — Hicri takvim + namaz vakitleri
 - [ ] Kademe 7 — Obsidian senkronu
