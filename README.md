@@ -1,0 +1,35 @@
+# Kalp Ritmi (Mobil)
+
+Obsidian'daki **Kalp Ritmi / Ritim** eklentisinin özelliklerini, **Loop Habit Tracker** (iSoron/uhabits) arayüzünü ve motorunu koruyarak adım adım ekleyen kişisel Android uygulaması.
+
+- **Paket:** `com.emreercanx.kalipritmi` (Loop'un `org.isoron.uhabits` paketiyle çakışmaz; Loop'un üzerine kurulmaz)
+- **Uygulama adı:** Kalp Ritmi
+- **Sürüm:** 0.1.0-kr
+- **Temel:** [iSoron/uhabits](https://github.com/iSoron/uhabits) (GPLv3)
+- **Lisans:** GPLv3 — `LICENSE.txt` ve `NOTICE.md` korunmuştur.
+
+## Kademe durumu
+
+- [x] **Kademe 0 — İskelet:** yeni kimlik (paket, isim, ikon, versionCode), ayrı imza/veri, Loop'tan bağımsız kurulum. Arayüz ve veri modeli aynen Loop.
+- [ ] Kademe 1 — Alışkanlık düzenleme ekranı
+- [ ] Kademe 2 — Ana liste (filtre, arama, hızlı doldurma, ileri tarih, skip, Perfect day)
+- [ ] Kademe 3 — Detay ve analiz
+- [ ] Kademe 4 — Notlar
+- [ ] Kademe 5 — Yapılacaklar ve Plan
+- [ ] Kademe 6 — Hicri takvim + namaz vakitleri
+- [ ] Kademe 7 — Obsidian senkronu
+- [ ] Kademe 8 — Yedek ve dışa aktarma
+- [ ] Kademe 9 — Cila
+
+## Derleme
+
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+export ANDROID_HOME=/workspace/android-sdk
+echo "sdk.dir=$ANDROID_HOME" > local.properties
+./gradlew :uhabits-android:assembleDebug
+```
+
+APK: `uhabits-android/build/outputs/apk/debug/uhabits-android-debug.apk`
+
+> Not: Loop Habit Tracker'dan türetilmiştir. Orijinal proje: https://github.com/iSoron/uhabits
