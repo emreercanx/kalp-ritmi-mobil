@@ -191,7 +191,7 @@
 
     <PreferenceCategory
             android:key="devCategory"
-            android:title="Development">
+            android:title="@string/kr_development">
 
         <SwitchPreferenceCompat
                 android:defaultValue="false"

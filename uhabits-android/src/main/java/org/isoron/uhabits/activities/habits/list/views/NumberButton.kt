@@ -90,7 +90,7 @@ class NumberButtonView(
     }
 
     override fun onClick(v: View) {
-        if (state.quickValue > 0.0 && state.value >= 0.0) onQuickAdd() else onEdit()
+        if (state.quickValue > 0.0) onQuickAdd() else onEdit()
     }
 
     override fun onLongClick(v: View): Boolean {
@@ -214,7 +214,7 @@ class NumberButtonView(
                 canvas.drawText(trimmedUnits, rect.centerX(), rect.centerY(), pUnit)
             }
 
-            if (state.quickValue > 0.0 && state.value >= 0.0) {
+            if (state.quickValue > 0.0) {
                 pQuick.color = activeColor
                 pQuick.alpha = 160
                 canvas.drawText(

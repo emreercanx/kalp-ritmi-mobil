@@ -269,4 +269,8 @@
     <string name="kr_perfect_none">Bugün beklenen yok</string>
     <string name="kr_perfect_day">Perfect day · %1$d/%2$d</string>
     <string name="kr_today_progress">Bugün %1$d/%2$d</string>
+
+    <!-- Kalp Ritmi: eksik çeviriler / sabit metinler -->
+    <string name="kr_development">Development</string>
+    <string name="kr_widget_error">Error drawing widget</string>
 </resources>

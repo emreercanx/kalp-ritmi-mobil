@@ -21,6 +21,8 @@ package org.isoron.uhabits
 
 import android.app.Application
 import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import org.isoron.platform.time.computeToday
 import org.isoron.platform.time.setFirstWeekday
 import org.isoron.platform.time.setToday
@@ -46,6 +48,10 @@ class HabitsApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         context = this
+        try {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("tr-TR"))
+        } catch (_: Throwable) {
+        }
 
         if (isTestMode()) {
             val db = DatabaseUtils.getDatabaseFile(context)
