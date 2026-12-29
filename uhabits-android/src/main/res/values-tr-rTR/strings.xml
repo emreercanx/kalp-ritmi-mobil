@@ -264,4 +264,22 @@
     <string name="skip_day">Atla</string>
     <string name="kr_development">Geliştirme</string>
     <string name="kr_widget_error">Bileşen çizilirken hata oluştu</string>
+
+    <string name="kr_quick_todos">Hızlı yapılacaklar</string>
+    <string name="kr_plan">Plan</string>
+    <string name="kr_boxes">Kutular</string>
+    <string name="kr_new_box">Yeni kutu</string>
+    <string name="kr_box_name">Kutu adı</string>
+    <string name="kr_remove_box">"%1$s" kutusu ve içindekiler silinsin mi?</string>
+    <string name="kr_new_todo_hint">Yeni görev…</string>
+    <string name="kr_add">Ekle</string>
+    <string name="kr_edit_todo">Görevi düzenle</string>
+    <string name="kr_no_todo">Bu kutuda görev yok.</string>
+    <string name="kr_cancel">Vazgeç</string>
+    <string name="kr_add_event">Etkinlik ekle</string>
+    <string name="kr_edit_event">Etkinliği düzenle</string>
+    <string name="kr_delete_event">Etkinlik silinsin mi?</string>
+    <string name="kr_no_events">Bu ay için etkinlik yok.</string>
+    <string name="kr_event_title">Etkinlik adı</string>
+    <string name="kr_repeat_monthly">Her ay tekrarla</string>
 </resources>

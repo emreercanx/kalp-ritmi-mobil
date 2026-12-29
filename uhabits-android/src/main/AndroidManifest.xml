@@ -81,6 +81,22 @@
         </activity>
 
         <activity
+            android:name=".activities.kr.KrQuickTodosActivity"
+            android:label="@string/kr_quick_todos">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".activities.habits.list.ListHabitsActivity" />
+        </activity>
+
+        <activity
+            android:name=".activities.kr.KrPlanActivity"
+            android:label="@string/kr_plan">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".activities.habits.list.ListHabitsActivity" />
+        </activity>
+
+        <activity
             android:name=".activities.intro.IntroActivity"
             android:label=""
             android:theme="@style/Theme.AppCompat.Light.NoActionBar" />

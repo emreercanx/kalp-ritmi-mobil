@@ -37,6 +37,16 @@
             app:showAsAction="always"/>
 
         <item
+            android:id="@+id/actionQuickTodos"
+            android:title="@string/kr_quick_todos"
+            app:showAsAction="never"/>
+
+        <item
+            android:id="@+id/actionPlan"
+            android:title="@string/kr_plan"
+            app:showAsAction="never"/>
+
+        <item
             android:id="@+id/action_filter"
             android:icon="?iconFilter"
             android:title="@string/filter"

@@ -128,6 +128,16 @@ class ListHabitsMenu(
                 return true
             }
 
+            R.id.actionQuickTodos -> {
+                activity.startActivity(android.content.Intent(activity, org.isoron.uhabits.activities.kr.KrQuickTodosActivity::class.java))
+                return true
+            }
+
+            R.id.actionPlan -> {
+                activity.startActivity(android.content.Intent(activity, org.isoron.uhabits.activities.kr.KrPlanActivity::class.java))
+                return true
+            }
+
             R.id.actionFAQ -> {
                 behavior.onViewFAQ()
                 return true
