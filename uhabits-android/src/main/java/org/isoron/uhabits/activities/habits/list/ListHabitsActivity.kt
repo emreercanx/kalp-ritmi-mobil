@@ -116,38 +116,54 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         setContentView(rootView)
     }
 
+    private val syncHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     override fun onPause() {
         midnightTimer.onPause()
         screen.onDetached()
         dismissCurrentDialog()
-        // Uygulamadan çıkarken kasaya otomatik aktar (model anlık görüntüsü ana iş parçacığında alınır)
+        // Çıkarken: önce bekleyen komutların bitmesini bekle, sonra yerel veriyi kasaya yaz.
         if (KrSyncEngine.treeUri(this) != null) {
-            try {
-                val payload = KrSyncEngine.buildExportPayload(applicationContext)
-                val appContext = applicationContext
-                Thread { KrSyncEngine.writeExportPayload(appContext, payload) }.start()
-            } catch (e: Throwable) {
-                Log.e("ListHabitsActivity", "Auto export failed", e)
+            val appContext = applicationContext
+            val deadline = System.currentTimeMillis() + 3000
+            val attempt = object : Runnable {
+                override fun run() {
+                    try {
+                        if (appComponent.taskRunner.activeTaskCount > 0 && System.currentTimeMillis() < deadline) {
+                            syncHandler.postDelayed(this, 150)
+                            return
+                        }
+                        KrSyncEngine.exportLocalNow(appContext)
+                    } catch (e: Throwable) {
+                        Log.e("ListHabitsActivity", "Auto export failed", e)
+                    }
+                }
             }
+            syncHandler.postDelayed(attempt, 250)
         }
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
-        // Uygulamaya girerken kasadan otomatik al ve geri yaz
         resumeAfterAutoSync()
+        // Açılışta: kısa bir gecikmeyle güvenli otomatik senkron (kasa değişmediyse içe aktarmaz)
         if (KrSyncEngine.treeUri(this) != null) {
-            try {
-                val result = KrSyncEngine.syncBoth(applicationContext)
-                Log.i("ListHabitsActivity", result)
+            val appContext = applicationContext
+            syncHandler.postDelayed({
                 try {
-                    screen.refresh()
-                } catch (_: Throwable) {
+                    val result = KrSyncEngine.autoSyncOnOpen(appContext)
+                    Log.i("ListHabitsActivity", result)
+                    if (!isFinishing && !isDestroyed) {
+                        try {
+                            screen.refresh()
+                        } catch (_: Throwable) {
+                        }
+                    }
+                } catch (e: Throwable) {
+                    Log.e("ListHabitsActivity", "Auto sync failed", e)
                 }
-            } catch (e: Throwable) {
-                Log.e("ListHabitsActivity", "Auto sync failed", e)
-            }
+            }, 700)
         }
     }
 

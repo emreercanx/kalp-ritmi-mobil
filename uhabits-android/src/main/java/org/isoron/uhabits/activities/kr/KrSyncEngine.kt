@@ -296,6 +296,53 @@ object KrSyncEngine {
         }
     }
 
+    private const val KEY_LAST_SIG = "lastSig"
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun signature(snapshot: VaultSnapshot): String {
+        return try {
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            md.update((snapshot.habitsJson ?: "").toByteArray(Charsets.UTF_8))
+            for (log in snapshot.logs.sorted()) md.update(log.toByteArray(Charsets.UTF_8))
+            md.digest().joinToString("") { "%02x".format(it) }
+        } catch (_: Throwable) {
+            ""
+        }
+    }
+
+    /** Yerel veriyi senkron olarak kasaya yazar (küçük dosyalar) ve kasa imzasını kaydeder. */
+    fun exportLocalNow(context: Context): String {
+        val payload = buildExportPayload(context)
+        val result = writeExportPayload(context, payload)
+        try {
+            val snapshot = readVault(context)
+            prefs(context).edit().putString(KEY_LAST_SIG, signature(snapshot)).apply()
+        } catch (_: Throwable) {
+        }
+        return result
+    }
+
+    /**
+     * Uygulama açılışında güvenli otomatik senkron:
+     * kasa bizim son yazdığımız hâlden farklıysa içe aktarır, sonra yerel veriyi yazar.
+     * Kasa değişmemişse içe aktarmaz (yerel veriyi eski veriyle ezmez), sadece dışa aktarır.
+     */
+    fun autoSyncOnOpen(context: Context): String {
+        if (treeUri(context) == null) return "Klasör seçilmedi"
+        val snapshot = readVault(context)
+        if (snapshot.habitsJson == null) {
+            return exportLocalNow(context)
+        }
+        val currentSig = signature(snapshot)
+        val lastSig = prefs(context).getString(KEY_LAST_SIG, null)
+        val vaultChanged = lastSig == null || lastSig != currentSig
+        val importResult = if (vaultChanged) applyImport(context, snapshot) else "Kasa değişmemiş"
+        val exportResult = exportLocalNow(context)
+        return "$importResult · $exportResult"
+    }
+
     /** Ana iş parçacığında gerçekleştirilen tam senkron (küçük dosyalar için yeterince hızlı). */
     fun syncBoth(context: Context): String {
         if (treeUri(context) == null) return "Klasör seçilmedi"

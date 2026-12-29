@@ -59,7 +59,7 @@ class KrSyncActivity : AppCompatActivity() {
         content.addView(folderLabel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) })
 
         content.addView(button(R.string.kr_pick_folder) { pickFolder() })
-        content.addView(button(R.string.kr_sync_now) { runOnBackground { KrSyncEngine.syncBoth(this) } })
+        content.addView(button(R.string.kr_sync_now) { runOnBackground { KrSyncEngine.autoSyncOnOpen(this) } })
         content.addView(button(R.string.kr_export_obsidian) { runOnBackground { KrSyncEngine.writeExportPayload(this, KrSyncEngine.buildExportPayload(this)) } })
         content.addView(button(R.string.kr_import_obsidian) { runOnBackground { KrSyncEngine.applyImport(this, KrSyncEngine.readVault(this)) } })
         content.addView(button(R.string.kr_export_json) { runOnBackground { KrSyncEngine.exportJson(this) } })
@@ -122,7 +122,7 @@ class KrSyncActivity : AppCompatActivity() {
             KrSyncEngine.setTreeUri(this, uri)
             updateFolderLabel()
             status.text = "Klasör seçildi. Bundan sonra uygulamaya her giriş ve çıkışta otomatik senkron yapılır."
-            runOnBackground { KrSyncEngine.syncBoth(this) }
+            runOnBackground { KrSyncEngine.autoSyncOnOpen(this) }
         }
     }
 
