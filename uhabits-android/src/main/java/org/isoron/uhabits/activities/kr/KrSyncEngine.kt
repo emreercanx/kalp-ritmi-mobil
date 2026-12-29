@@ -56,87 +56,6 @@ object KrSyncEngine {
         return colors[index.mod(colors.size)]
     }
 
-    /** Uygulamadaki verileri seçili Obsidian klasörüne yazar. */
-    fun export(context: Context): String {
-        val uri = treeUri(context) ?: return "Klasör seçilmedi"
-        return try {
-            val tree = DocumentFile.fromTreeUri(context, uri) ?: return "Klasör açılamadı"
-            val component = comp(context)
-            val habits = component.habitList.toList()
-
-            val defs = JSONArray()
-            for (h in habits) {
-                val o = JSONObject()
-                o.put("id", h.uuid ?: h.id.toString())
-                o.put("name", h.name)
-                o.put("emoji", h.emoji)
-                o.put("kind", if (h.isNumerical) "numeric" else if (h.krKind == "quit") "quit" else "check")
-                o.put("cadence", "daily")
-                o.put("unit", h.unit)
-                if (h.targetValue > 0) o.put("target", h.targetValue)
-                if (h.minimum > 0) o.put("minimum", h.minimum)
-                if (h.quickValue > 0) o.put("quickValue", h.quickValue)
-                if (h.weeklyGoal > 0) o.put("weeklyGoal", h.weeklyGoal)
-                if (h.category.isNotBlank()) o.put("category", h.category)
-                if (h.dayPart.isNotBlank()) o.put("dayPart", h.dayPart)
-                if (h.pausedFrom.isNotBlank()) o.put("pausedFrom", h.pausedFrom)
-                if (h.pausedUntil.isNotBlank()) o.put("pausedUntil", h.pausedUntil)
-                if (h.scheduleDays != 0) o.put("scheduleDays", h.scheduleDays)
-                if (h.stackAfter.isNotBlank()) o.put("stackAfter", h.stackAfter)
-                if (h.isArchived) o.put("archived", true)
-                o.put("color", String.format("#%06X", 0xFFFFFF and paletteArgb(h.color.paletteIndex)))
-                defs.put(o)
-            }
-            val habitsFile = ensureFile(tree, "application/json", "habits.json") ?: return "habits.json yazılamadı"
-            writeText(context, habitsFile, defs.toString(2))
-
-            val logDir = tree.findFile("log") ?: tree.createDirectory("log") ?: return "log klasörü oluşturulamadı"
-            val byHabitId = habits.associateBy { it.id }
-            val byMonth = LinkedHashMap<String, StringBuilder>()
-            val db = KrDb.open(context)
-            if (db != null) {
-                try {
-                    db.rawQuery("SELECT habit, timestamp, value FROM Repetitions ORDER BY timestamp ASC", null).use { c ->
-                        while (c.moveToNext()) {
-                            val habit = byHabitId[c.getLong(0)] ?: continue
-                            val ts = c.getLong(1)
-                            val value = c.getInt(2)
-                            val date = LocalDate.fromUnixTime(ts)
-                            val ymd = String.format(Locale.US, "%04d-%02d-%02d", date.year, date.month, date.day)
-                            val month = ymd.substring(0, 7)
-                            val line = JSONObject()
-                            line.put("h", habit.uuid ?: habit.id.toString())
-                            line.put("d", ymd)
-                            if (value == Entry.SKIP) {
-                                line.put("v", 0)
-                                line.put("s", "")
-                            } else if (habit.isNumerical) {
-                                line.put("v", value / 1000.0)
-                            } else {
-                                line.put("v", if (value == Entry.YES_MANUAL || value == Entry.YES_AUTO) 1 else 0)
-                            }
-                            line.put("ts", ts)
-                            byMonth.getOrPut(month) { StringBuilder() }.append(line.toString()).append("\n")
-                        }
-                    }
-                } catch (_: Throwable) {
-                } finally { db.close() }
-            }
-            var count = 0
-            for ((month, sb) in byMonth) {
-                val file = ensureFile(logDir, "application/x-ndjson", "$month.ndjson") ?: continue
-                // Aynı ay dosyasına tekrar tekrar eklemeyi önlemek için satırları (h,d) bazında birleştir
-                val existing = readText(context, file)
-                val merged = mergeNdjson(existing, sb.toString())
-                writeText(context, file, merged)
-                count++
-            }
-            "Kasaya aktarıldı: ${habits.size} alışkanlık, $count aylık kayıt dosyası"
-        } catch (e: Throwable) {
-            "Aktarım hatası: ${e.message}"
-        }
-    }
-
     private fun mergeNdjson(existing: String, incoming: String): String {
         val map = LinkedHashMap<String, String>()
         fun addAll(text: String) {
@@ -158,15 +77,123 @@ object KrSyncEngine {
         return if (map.isEmpty()) "" else map.values.joinToString("\n") + "\n"
     }
 
-    /** Seçili Obsidian klasöründeki verileri uygulamaya alır. */
-    fun importAll(context: Context): String {
+    data class ExportPayload(val habitsJson: String, val logs: Map<String, String>)
+    data class VaultSnapshot(val habitsJson: String?, val logs: List<String>)
+
+    /** Ana iş parçacığında çağrılmalı: model listesini ve veritabanını okur, yazılacak metni hazırlar. */
+    fun buildExportPayload(context: Context): ExportPayload {
+        val component = comp(context)
+        val habits = component.habitList.toList()
+        val defs = JSONArray()
+        for (h in habits) {
+            val o = JSONObject()
+            o.put("id", h.uuid ?: h.id.toString())
+            o.put("name", h.name)
+            o.put("emoji", h.emoji)
+            o.put("kind", if (h.isNumerical) "numeric" else if (h.krKind == "quit") "quit" else "check")
+            o.put("cadence", "daily")
+            o.put("unit", h.unit)
+            if (h.targetValue > 0) o.put("target", h.targetValue)
+            if (h.minimum > 0) o.put("minimum", h.minimum)
+            if (h.quickValue > 0) o.put("quickValue", h.quickValue)
+            if (h.weeklyGoal > 0) o.put("weeklyGoal", h.weeklyGoal)
+            if (h.category.isNotBlank()) o.put("category", h.category)
+            if (h.dayPart.isNotBlank()) o.put("dayPart", h.dayPart)
+            if (h.pausedFrom.isNotBlank()) o.put("pausedFrom", h.pausedFrom)
+            if (h.pausedUntil.isNotBlank()) o.put("pausedUntil", h.pausedUntil)
+            if (h.scheduleDays != 0) o.put("scheduleDays", h.scheduleDays)
+            if (h.stackAfter.isNotBlank()) o.put("stackAfter", h.stackAfter)
+            if (h.isArchived) o.put("archived", true)
+            o.put("color", String.format("#%06X", 0xFFFFFF and paletteArgb(h.color.paletteIndex)))
+            defs.put(o)
+        }
+        val byHabitId = habits.associateBy { it.id }
+        val byMonth = LinkedHashMap<String, StringBuilder>()
+        val db = KrDb.open(context)
+        if (db != null) {
+            try {
+                db.rawQuery("SELECT habit, timestamp, value FROM Repetitions ORDER BY timestamp ASC", null).use { c ->
+                    while (c.moveToNext()) {
+                        val habit = byHabitId[c.getLong(0)] ?: continue
+                        val ts = c.getLong(1)
+                        val value = c.getInt(2)
+                        val date = LocalDate.fromUnixTime(ts)
+                        val ymd = String.format(Locale.US, "%04d-%02d-%02d", date.year, date.month, date.day)
+                        val month = ymd.substring(0, 7)
+                        val line = JSONObject()
+                        line.put("h", habit.uuid ?: habit.id.toString())
+                        line.put("d", ymd)
+                        if (value == Entry.SKIP) {
+                            line.put("v", 0)
+                            line.put("s", "")
+                        } else if (habit.isNumerical) {
+                            line.put("v", value / 1000.0)
+                        } else {
+                            line.put("v", if (value == Entry.YES_MANUAL || value == Entry.YES_AUTO) 1 else 0)
+                        }
+                        line.put("ts", ts)
+                        byMonth.getOrPut(month) { StringBuilder() }.append(line.toString()).append("\n")
+                    }
+                }
+            } catch (_: Throwable) {
+            } finally { db.close() }
+        }
+        val logs = LinkedHashMap<String, String>()
+        for ((month, sb) in byMonth) logs[month] = sb.toString()
+        return ExportPayload(defs.toString(2), logs)
+    }
+
+    /** Arka planda çağrılabilir: hazırlanan veriyi seçili klasöre yazar. */
+    fun writeExportPayload(context: Context, payload: ExportPayload): String {
         val uri = treeUri(context) ?: return "Klasör seçilmedi"
         return try {
             val tree = DocumentFile.fromTreeUri(context, uri) ?: return "Klasör açılamadı"
+            val habitsFile = ensureFile(tree, "application/json", "habits.json") ?: return "habits.json yazılamadı"
+            writeText(context, habitsFile, payload.habitsJson)
+            val logDir = tree.findFile("log") ?: tree.createDirectory("log") ?: return "log klasörü oluşturulamadı"
+            var count = 0
+            for ((month, sb) in payload.logs) {
+                val file = ensureFile(logDir, "application/x-ndjson", "$month.ndjson") ?: continue
+                val existing = readText(context, file)
+                val merged = mergeNdjson(existing, sb)
+                writeText(context, file, merged)
+                count++
+            }
+            "Kasaya aktarıldı: ${payload.logs.size.coerceAtLeast(0)} aylık kayıt dosyası"
+        } catch (e: Throwable) {
+            "Aktarım hatası: ${e.message}"
+        }
+    }
+
+    /** Arka planda çağrılabilir: kasadaki dosyaları okur. */
+    fun readVault(context: Context): VaultSnapshot {
+        val uri = treeUri(context) ?: return VaultSnapshot(null, emptyList())
+        return try {
+            val tree = DocumentFile.fromTreeUri(context, uri) ?: return VaultSnapshot(null, emptyList())
+            val habitsFile = tree.findFile("habits.json")
+            val habitsJson = if (habitsFile != null) readText(context, habitsFile) else null
+            val logs = mutableListOf<String>()
+            val logDir = tree.findFile("log")
+            if (logDir != null && logDir.isDirectory) {
+                for (f in logDir.listFiles()) {
+                    val n = f.name ?: continue
+                    if (!n.endsWith(".ndjson")) continue
+                    logs.add(readText(context, f))
+                }
+            }
+            VaultSnapshot(habitsJson, logs)
+        } catch (_: Throwable) {
+            VaultSnapshot(null, emptyList())
+        }
+    }
+
+    /** Ana iş parçacığında çağrılmalı: kasadan okunan veriyi uygulamaya uygular. */
+    fun applyImport(context: Context, snapshot: VaultSnapshot): String {
+        val habitsJson = snapshot.habitsJson ?: return "habits.json bulunamadı"
+        return try {
             val component = comp(context)
             val list = component.habitList
-            val habitsFile = tree.findFile("habits.json") ?: return "habits.json bulunamadı"
-            val defs = JSONArray(readText(context, habitsFile))
+            val defs = JSONArray(habitsJson)
             val byUuid = HashMap<String, Habit>()
             var changed = 0
 
@@ -184,6 +211,7 @@ object KrSyncEngine {
                     created.color = PaletteColor(17)
                     list.add(created)
                     habit = list.getById(created.id!!)
+                    changed++
                 }
                 if (habit != null) {
                     val kind = o.optString("kind", "check")
@@ -228,43 +256,38 @@ object KrSyncEngine {
                 }
             }
 
-            val logDir = tree.findFile("log")
-            var applied = 0
-            if (logDir != null && logDir.isDirectory) {
-                val latest = HashMap<String, JSONObject>()
-                for (f in logDir.listFiles()) {
-                    val n = f.name ?: continue
-                    if (!n.endsWith(".ndjson")) continue
-                    for (line in readText(context, f).split("\n")) {
-                        if (line.isBlank()) continue
-                        val o = try { JSONObject(line) } catch (_: Throwable) { continue }
-                        val h = o.optString("h", "")
-                        val d = o.optString("d", "")
-                        if (h.isEmpty() || !Regex("\\d{4}-\\d{2}-\\d{2}").matches(d)) continue
-                        val key = "$h|$d"
-                        val prev = latest[key]
-                        if (prev == null || o.optLong("ts", 0) >= prev.optLong("ts", 0)) latest[key] = o
-                    }
+            val latest = HashMap<String, JSONObject>()
+            for (text in snapshot.logs) {
+                for (line in text.split("\n")) {
+                    if (line.isBlank()) continue
+                    val o = try { JSONObject(line) } catch (_: Throwable) { continue }
+                    val h = o.optString("h", "")
+                    val d = o.optString("d", "")
+                    if (h.isEmpty() || !Regex("\\d{4}-\\d{2}-\\d{2}").matches(d)) continue
+                    val key = "$h|$d"
+                    val prev = latest[key]
+                    if (prev == null || o.optLong("ts", 0) >= prev.optLong("ts", 0)) latest[key] = o
                 }
-                for ((key, o) in latest) {
-                    val hUuid = key.substringBefore("|")
-                    val ymd = key.substringAfter("|")
-                    val habit = byUuid[hUuid] ?: list.toList().firstOrNull { (it.uuid ?: it.id.toString()) == hUuid } ?: continue
-                    val parts = ymd.split("-")
-                    val date = LocalDate(parts[0].toInt(), parts[1].toInt(), parts[2].toInt())
-                    val rawV = o.optDouble("v", 0.0)
-                    val hasSkip = o.has("s")
-                    val value = when {
-                        hasSkip -> Entry.SKIP
-                        habit.isNumerical -> Math.round(rawV * 1000).toInt()
-                        rawV > 0 -> Entry.YES_MANUAL
-                        else -> Entry.NO
-                    }
-                    val current = habit.originalEntries.get(date).value
-                    if (current != value && value != Entry.UNKNOWN) {
-                        component.commandRunner.run(CreateRepetitionCommand(list, habit, date, value, ""))
-                        applied++
-                    }
+            }
+            var applied = 0
+            for ((key, o) in latest) {
+                val hUuid = key.substringBefore("|")
+                val ymd = key.substringAfter("|")
+                val habit = byUuid[hUuid] ?: list.toList().firstOrNull { (it.uuid ?: it.id.toString()) == hUuid } ?: continue
+                val parts = ymd.split("-")
+                val date = LocalDate(parts[0].toInt(), parts[1].toInt(), parts[2].toInt())
+                val rawV = o.optDouble("v", 0.0)
+                val hasSkip = o.has("s")
+                val value = when {
+                    hasSkip -> Entry.SKIP
+                    habit.isNumerical -> Math.round(rawV * 1000).toInt()
+                    rawV > 0 -> Entry.YES_MANUAL
+                    else -> Entry.NO
+                }
+                val current = habit.originalEntries.get(date).value
+                if (current != value && value != Entry.UNKNOWN) {
+                    component.commandRunner.run(CreateRepetitionCommand(list, habit, date, value, ""))
+                    applied++
                 }
             }
             "Kasadan alındı: ${defs.length()} tanım, $changed tanım güncellendi, $applied kayıt işlendi"
@@ -273,11 +296,13 @@ object KrSyncEngine {
         }
     }
 
-    /** İki yönlü senkron: önce kasadan al, sonra kasaya yaz. */
+    /** Ana iş parçacığında gerçekleştirilen tam senkron (küçük dosyalar için yeterince hızlı). */
     fun syncBoth(context: Context): String {
         if (treeUri(context) == null) return "Klasör seçilmedi"
-        val imp = importAll(context)
-        val exp = export(context)
+        val snapshot = readVault(context)
+        val imp = applyImport(context, snapshot)
+        val payload = buildExportPayload(context)
+        val exp = writeExportPayload(context, payload)
         return "$imp · $exp"
     }
 

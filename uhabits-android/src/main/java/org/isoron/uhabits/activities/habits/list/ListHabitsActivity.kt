@@ -120,10 +120,15 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         midnightTimer.onPause()
         screen.onDetached()
         dismissCurrentDialog()
-        // Uygulamadan çıkarken kasaya otomatik aktar
+        // Uygulamadan çıkarken kasaya otomatik aktar (model anlık görüntüsü ana iş parçacığında alınır)
         if (KrSyncEngine.treeUri(this) != null) {
-            val appContext = applicationContext
-            Thread { KrSyncEngine.export(appContext) }.start()
+            try {
+                val payload = KrSyncEngine.buildExportPayload(applicationContext)
+                val appContext = applicationContext
+                Thread { KrSyncEngine.writeExportPayload(appContext, payload) }.start()
+            } catch (e: Throwable) {
+                Log.e("ListHabitsActivity", "Auto export failed", e)
+            }
         }
         super.onPause()
     }
@@ -131,20 +136,19 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     override fun onResume() {
         super.onResume()
         // Uygulamaya girerken kasadan otomatik al ve geri yaz
-        if (KrSyncEngine.treeUri(this) != null) {
-            val appContext = applicationContext
-            Thread {
-                val result = KrSyncEngine.syncBoth(appContext)
-                runOnUiThread {
-                    try {
-                        screen.refresh()
-                    } catch (_: Throwable) {
-                    }
-                    Log.i("ListHabitsActivity", result)
-                }
-            }.start()
-        }
         resumeAfterAutoSync()
+        if (KrSyncEngine.treeUri(this) != null) {
+            try {
+                val result = KrSyncEngine.syncBoth(applicationContext)
+                Log.i("ListHabitsActivity", result)
+                try {
+                    screen.refresh()
+                } catch (_: Throwable) {
+                }
+            } catch (e: Throwable) {
+                Log.e("ListHabitsActivity", "Auto sync failed", e)
+            }
+        }
     }
 
     private fun resumeAfterAutoSync() {

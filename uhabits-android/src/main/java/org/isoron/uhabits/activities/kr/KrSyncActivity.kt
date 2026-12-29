@@ -60,8 +60,8 @@ class KrSyncActivity : AppCompatActivity() {
 
         content.addView(button(R.string.kr_pick_folder) { pickFolder() })
         content.addView(button(R.string.kr_sync_now) { runOnBackground { KrSyncEngine.syncBoth(this) } })
-        content.addView(button(R.string.kr_export_obsidian) { runOnBackground { KrSyncEngine.export(this) } })
-        content.addView(button(R.string.kr_import_obsidian) { runOnBackground { KrSyncEngine.importAll(this) } })
+        content.addView(button(R.string.kr_export_obsidian) { runOnBackground { KrSyncEngine.writeExportPayload(this, KrSyncEngine.buildExportPayload(this)) } })
+        content.addView(button(R.string.kr_import_obsidian) { runOnBackground { KrSyncEngine.applyImport(this, KrSyncEngine.readVault(this)) } })
         content.addView(button(R.string.kr_export_json) { runOnBackground { KrSyncEngine.exportJson(this) } })
         content.addView(button(R.string.kr_export_csv) { runOnBackground { KrSyncEngine.exportCsv(this) } })
 
@@ -81,13 +81,14 @@ class KrSyncActivity : AppCompatActivity() {
 
     private fun runOnBackground(task: () -> String) {
         status.text = "Çalışıyor…"
-        Thread {
+        // Model erişimi ve RecyclerView/komut bildirimleri ana iş parçacığında yapılmalıdır.
+        try {
             val result = task()
-            runOnUiThread {
-                status.text = result
-                updateFolderLabel()
-            }
-        }.start()
+            status.text = result
+            updateFolderLabel()
+        } catch (e: Throwable) {
+            status.text = "Hata: ${e.message}"
+        }
     }
 
     private fun button(res: Int, action: () -> Unit): Button {
