@@ -218,11 +218,14 @@ class HabitCardView(
     }
 
     private fun getRelativeButtonLocation(date: LocalDate): PointF {
-        val today = getToday()
-        val offset = date.daysUntil(today) - dataOffset
+        val viewEnd = org.isoron.uhabits.core.models.KrViewDate.endDate()
+        val offset = date.daysUntil(viewEnd) - dataOffset
         val panel = when (state?.record?.isNumerical == true) {
             true -> numberPanel
             false -> checkmarkPanel
+        }
+        if (offset < 0 || offset >= panel.buttons.size) {
+            return PointF(panel.x + panel.width / 2f, panel.height / 2f)
         }
         val button = panel.buttons[offset]
         val y = button.height / 2.0f
