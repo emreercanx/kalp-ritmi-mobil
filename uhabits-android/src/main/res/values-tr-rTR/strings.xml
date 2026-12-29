@@ -282,4 +282,16 @@
     <string name="kr_no_events">Bu ay için etkinlik yok.</string>
     <string name="kr_event_title">Etkinlik adı</string>
     <string name="kr_repeat_monthly">Her ay tekrarla</string>
+
+    <string name="kr_prayer_title">Namaz vakitleri</string>
+    <string name="kr_hijri_today">Hicri</string>
+    <string name="kr_sync_title">Obsidian senkronu ve yedek</string>
+    <string name="kr_pick_folder">Klasör seç (Ritim)</string>
+    <string name="kr_no_folder">Henüz klasör seçilmedi.</string>
+    <string name="kr_selected_folder">Seçili klasör</string>
+    <string name="kr_export_obsidian">Kasaya aktar (uygulama -> Obsidian)</string>
+    <string name="kr_import_obsidian">Kasadan al (Obsidian -> uygulama)</string>
+    <string name="kr_export_json">JSON yedeği al</string>
+    <string name="kr_export_csv">CSV dışa aktar</string>
+    <string name="kr_sync_info">Obsidian akışı: seçilen klasördeki habits.json ve log/YYYY-MM.ndjson dosyaları okunur/yazılır. Çakışmalarda en yeni zaman damgası kazanır.</string>
 </resources>

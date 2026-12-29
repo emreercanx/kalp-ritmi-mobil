@@ -138,6 +138,16 @@ class ListHabitsMenu(
                 return true
             }
 
+            R.id.actionPrayer -> {
+                activity.startActivity(android.content.Intent(activity, org.isoron.uhabits.activities.kr.KrPrayerActivity::class.java))
+                return true
+            }
+
+            R.id.actionSync -> {
+                activity.startActivity(android.content.Intent(activity, org.isoron.uhabits.activities.kr.KrSyncActivity::class.java))
+                return true
+            }
+
             R.id.actionFAQ -> {
                 behavior.onViewFAQ()
                 return true
