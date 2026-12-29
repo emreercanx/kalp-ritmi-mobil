@@ -195,75 +195,8 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.actionFutureDate) {
-            openFutureDateDialog()
-            return true
-        }
-        if (item.itemId == R.id.actionPickDate) {
-            rootView.openDatePicker()
-            return true
-        }
-        if (item.itemId == R.id.actionGoToday) {
-            rootView.resetToToday()
-            return true
-        }
         invalidateOptionsMenu()
         return menu.onItemSelected(item)
-    }
-
-    /** İleri bir tarih için alışkanlık kaydı girer (tik, sayı veya atla). */
-    private fun openFutureDateDialog() {
-        val habits = appComponent.habitList.toList().filter { !it.isArchived }
-        if (habits.isEmpty()) {
-            Toast.makeText(this, "Önce bir alışkanlık ekle", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val labels = habits.map { h -> (if (h.emoji.isNotBlank()) h.emoji + " " else "") + h.name }.toTypedArray()
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("İleri tarih: alışkanlık seç")
-            .setItems(labels) { _, which ->
-                val habit = habits[which]
-                val cal = Calendar.getInstance()
-                cal.add(Calendar.DAY_OF_MONTH, 1)
-                DatePickerDialog(
-                    this,
-                    { _, year, month, dayOfMonth ->
-                        val date = LocalDate(year, month + 1, dayOfMonth)
-                        val entry = habit.computedEntries.get(date)
-                        val list = appComponent.habitList
-                        val runner = appComponent.commandRunner
-                        if (habit.isNumerical) {
-                            val dialog = NumberDialog()
-                            dialog.arguments = Bundle().apply {
-                                putDouble("value", entry.value / 1000.0)
-                                putString("notes", entry.notes)
-                            }
-                            dialog.onToggle = { v, n ->
-                                runner.run(CreateRepetitionCommand(list, habit, date, Math.round(v * 1000).toInt(), n))
-                                screen.refresh()
-                            }
-                            dialog.dismissCurrentAndShow(supportFragmentManager, "futureNumberDialog")
-                        } else {
-                            val dialog = CheckmarkDialog()
-                            val theme = rootView.currentTheme()
-                            dialog.arguments = Bundle().apply {
-                                putInt("color", theme.color(habit.color).toInt())
-                                putInt("value", entry.value)
-                                putString("notes", entry.notes)
-                            }
-                            dialog.onToggle = { v, n ->
-                                runner.run(CreateRepetitionCommand(list, habit, date, v, n))
-                                screen.refresh()
-                            }
-                            dialog.dismissCurrentAndShow(supportFragmentManager, "futureCheckmarkDialog")
-                        }
-                    },
-                    cal.get(Calendar.YEAR),
-                    cal.get(Calendar.MONTH),
-                    cal.get(Calendar.DAY_OF_MONTH)
-                ).show()
-            }
-            .show()
     }
 
     @Deprecated("Deprecated in Java")

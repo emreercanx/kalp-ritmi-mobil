@@ -111,10 +111,30 @@ class ListHabitsRootView(
         listAdapter.setListView(listView)
         header.onDateTap = { openDatePicker() }
         header.onDateLongTap = { resetToToday() }
+        header.onSwipeDays = { days ->
+            org.isoron.uhabits.core.models.KrViewDate.shift(days)
+            refreshViewForDate()
+        }
     }
 
     override fun onModelChange() {
         updateEmptyView()
+        updatePerfectDay()
+    }
+
+    fun refreshViewForDate() {
+        listView.setDataOffset(0)
+        header.reset()
+        listAdapter.setState(
+            org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsPresenter.buildState(
+                allHabits = habitListForView,
+                filter = listAdapter.filter,
+                primaryOrder = listAdapter.primaryOrder,
+                secondaryOrder = listAdapter.secondaryOrder,
+                checkmarkCount = listView.checkmarkCount,
+                theme = currentTheme(),
+            )
+        )
         updatePerfectDay()
     }
 

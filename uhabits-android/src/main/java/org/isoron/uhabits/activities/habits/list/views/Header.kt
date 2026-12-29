@@ -61,6 +61,37 @@ class HeaderView(
 
     var onDateTap: () -> Unit = {}
     var onDateLongTap: () -> Unit = {}
+    var onSwipeDays: (Int) -> Unit = {}
+
+    private var touchDownX = 0f
+    private var touchDownY = 0f
+    private var touchDownTime = 0L
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                touchDownX = event.x
+                touchDownY = event.y
+                touchDownTime = System.currentTimeMillis()
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                val dx = event.x - touchDownX
+                val dy = event.y - touchDownY
+                val elapsed = System.currentTimeMillis() - touchDownTime
+                val threshold = dp(48.0f)
+                if (kotlin.math.abs(dx) > threshold && kotlin.math.abs(dx) > kotlin.math.abs(dy) && elapsed < 900) {
+                    val days = if (dx < 0) (state?.buttonCount ?: 7).coerceAtLeast(1) else -(state?.buttonCount ?: 7).coerceAtLeast(1)
+                    onSwipeDays(days)
+                } else if (kotlin.math.abs(dx) < dp(12.0f) && kotlin.math.abs(dy) < dp(12.0f) && elapsed < 500) {
+                    onDateTap()
+                }
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> return true
+        }
+        return true
+    }
 
     fun setState(newState: HeaderState) {
         state = newState
@@ -101,14 +132,7 @@ class HeaderView(
         drawer.draw(canvas)
     }
 
-    override fun onSingleTapUp(e: MotionEvent): Boolean {
-        onDateTap()
-        return true
-    }
 
-    override fun onLongPress(e: MotionEvent) {
-        onDateLongTap()
-    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val height = dim(R.dimen.checkmarkHeight)
