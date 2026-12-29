@@ -268,7 +268,17 @@ class SQLiteHabitList(private val modelFactory: ModelFactory) : HabitList() {
                 targetType = habit.targetType.value,
                 unit = habit.unit,
                 uuid = habit.uuid,
-                category = habit.category
+                category = habit.category,
+                emoji = habit.emoji,
+                krKind = habit.krKind,
+                minimum = habit.minimum,
+                quickValue = habit.quickValue,
+                weeklyGoal = habit.weeklyGoal,
+                pausedFrom = habit.pausedFrom,
+                pausedUntil = habit.pausedUntil,
+                dayPart = habit.dayPart,
+                stackAfter = habit.stackAfter,
+                scheduleDays = habit.scheduleDays
             )
         }
 
@@ -287,6 +297,16 @@ class SQLiteHabitList(private val modelFactory: ModelFactory) : HabitList() {
             habit.position = data.position
             habit.uuid = data.uuid
             habit.category = data.category
+            habit.emoji = data.emoji
+            habit.krKind = data.krKind
+            habit.minimum = data.minimum
+            habit.quickValue = data.quickValue
+            habit.weeklyGoal = data.weeklyGoal
+            habit.pausedFrom = data.pausedFrom
+            habit.pausedUntil = data.pausedUntil
+            habit.dayPart = data.dayPart
+            habit.stackAfter = data.stackAfter
+            habit.scheduleDays = data.scheduleDays
             if (data.reminderHour != null && data.reminderMin != null) {
                 habit.reminder = Reminder(
                     data.reminderHour!!,

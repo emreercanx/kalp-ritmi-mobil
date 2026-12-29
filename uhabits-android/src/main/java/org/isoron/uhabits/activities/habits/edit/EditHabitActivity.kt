@@ -20,6 +20,7 @@
 package org.isoron.uhabits.activities.habits.edit
 
 import android.annotation.SuppressLint
+import android.app.DatePickerDialog
 import android.content.res.ColorStateList
 import android.content.res.Resources
 import android.os.Bundle
@@ -58,6 +59,9 @@ import org.isoron.uhabits.utils.applyToolbarInsets
 import org.isoron.uhabits.utils.dismissCurrentAndShow
 import org.isoron.uhabits.utils.formatTime
 import org.isoron.uhabits.utils.toFormattedString
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 fun formatFrequency(freqNum: Int, freqDen: Int, resources: Resources) = when {
     freqNum == 1 && (freqDen == 30 || freqDen == 31) -> resources.getString(R.string.every_month)
@@ -86,6 +90,16 @@ class EditHabitActivity : AppCompatActivity() {
     var reminderMin = -1
     var reminderDays: WeekdayList = WeekdayList.EVERY_DAY
     var targetType = NumericalHabitType.AT_LEAST
+    var emoji = ""
+    var krKind = ""
+    var minimum = 0.0
+    var quickValue = 0.0
+    var weeklyGoal = 0.0
+    var pausedFrom = ""
+    var pausedUntil = ""
+    var dayPart = ""
+    var stackAfter = ""
+    var scheduleDays = WeekdayList(0)
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -120,6 +134,21 @@ class EditHabitActivity : AppCompatActivity() {
             binding.categoryInput.setText(habit.category)
             binding.unitInput.setText(habit.unit)
             binding.targetInput.setText(habit.targetValue.toString())
+            emoji = habit.emoji
+            krKind = habit.krKind
+            minimum = habit.minimum
+            quickValue = habit.quickValue
+            weeklyGoal = habit.weeklyGoal
+            pausedFrom = habit.pausedFrom
+            pausedUntil = habit.pausedUntil
+            dayPart = habit.dayPart
+            stackAfter = habit.stackAfter
+            scheduleDays = WeekdayList(habit.scheduleDays)
+            binding.emojiInput.setText(habit.emoji)
+            binding.quitCheckbox.isChecked = habit.krKind == "quit"
+            if (habit.minimum > 0) binding.minimumInput.setText(habit.minimum.toString())
+            if (habit.quickValue > 0) binding.quickValueInput.setText(habit.quickValue.toString())
+            if (habit.weeklyGoal > 0) binding.weeklyGoalInput.setText(habit.weeklyGoal.toString())
         } else {
             habitType = HabitType.fromInt(intent.getIntExtra("habitType", HabitType.YES_NO.value))
         }
@@ -133,6 +162,21 @@ class EditHabitActivity : AppCompatActivity() {
             reminderHour = state.getInt("reminderHour")
             reminderMin = state.getInt("reminderMin")
             reminderDays = WeekdayList(state.getInt("reminderDays"))
+            emoji = state.getString("emoji", "")
+            krKind = state.getString("krKind", "")
+            minimum = state.getDouble("minimum", 0.0)
+            quickValue = state.getDouble("quickValue", 0.0)
+            weeklyGoal = state.getDouble("weeklyGoal", 0.0)
+            pausedFrom = state.getString("pausedFrom", "")
+            pausedUntil = state.getString("pausedUntil", "")
+            dayPart = state.getString("dayPart", "")
+            stackAfter = state.getString("stackAfter", "")
+            scheduleDays = WeekdayList(state.getInt("scheduleDays", 0))
+            binding.emojiInput.setText(emoji)
+            binding.quitCheckbox.isChecked = krKind == "quit"
+            if (minimum > 0) binding.minimumInput.setText(minimum.toString())
+            if (quickValue > 0) binding.quickValueInput.setText(quickValue.toString())
+            if (weeklyGoal > 0) binding.weeklyGoalInput.setText(weeklyGoal.toString())
         }
 
         updateColors()
@@ -142,6 +186,7 @@ class EditHabitActivity : AppCompatActivity() {
                 binding.unitOuterBox.visibility = View.GONE
                 binding.targetOuterBox.visibility = View.GONE
                 binding.targetTypeOuterBox.visibility = View.GONE
+                binding.minimumRow.visibility = View.GONE
             }
             HabitType.NUMERICAL -> {
                 binding.nameInput.hint = getString(R.string.measurable_short_example)
@@ -252,6 +297,63 @@ class EditHabitActivity : AppCompatActivity() {
             dialog.dismissCurrentAndShow(supportFragmentManager, "dayPicker")
         }
 
+        populateDayPart()
+        binding.dayPartPicker.setOnClickListener {
+            val labels = arrayOf(
+                getString(R.string.kr_day_anytime),
+                getString(R.string.kr_day_morning),
+                getString(R.string.kr_day_afternoon),
+                getString(R.string.kr_day_evening)
+            )
+            val values = arrayOf("", "morning", "afternoon", "evening")
+            val builder = AlertDialog.Builder(this)
+            builder.setSingleChoiceItems(labels, values.indexOf(dayPart)) { dialog, which ->
+                dayPart = values[which]
+                populateDayPart()
+                dialog.dismiss()
+            }
+            builder.show()
+        }
+
+        populateStackAfter()
+        binding.stackAfterPicker.setOnClickListener {
+            val labels = mutableListOf(getString(R.string.kr_stack_none))
+            val uuids = mutableListOf("")
+            for (h in component.habitList) {
+                if (h.id == habitId || h.uuid == null) continue
+                val prefix = if (h.emoji.isNotEmpty()) "${h.emoji} " else ""
+                labels.add(prefix + h.name)
+                uuids.add(h.uuid!!)
+            }
+            val builder = AlertDialog.Builder(this)
+            builder.setSingleChoiceItems(labels.toTypedArray(), uuids.indexOf(stackAfter)) { dialog, which ->
+                stackAfter = uuids[which]
+                populateStackAfter()
+                dialog.dismiss()
+            }
+            builder.show()
+        }
+
+        populateScheduleDays()
+        binding.scheduleDaysPicker.setOnClickListener {
+            val dialog = WeekdayPickerDialog()
+            dialog.setListener { days: WeekdayList ->
+                scheduleDays = if (days.isEmpty) WeekdayList(0) else days
+                populateScheduleDays()
+            }
+            dialog.setSelectedDays(if (scheduleDays.isEmpty) WeekdayList.EVERY_DAY else scheduleDays)
+            dialog.dismissCurrentAndShow(supportFragmentManager, "scheduleDayPicker")
+        }
+
+        populatePause()
+        binding.pausedFromPicker.setOnClickListener { pickPauseDate(true) }
+        binding.pausedUntilPicker.setOnClickListener { pickPauseDate(false) }
+        binding.pauseClearButton.setOnClickListener {
+            pausedFrom = ""
+            pausedUntil = ""
+            populatePause()
+        }
+
         binding.buttonSave.setOnClickListener {
             if (validate()) save()
         }
@@ -289,6 +391,16 @@ class EditHabitActivity : AppCompatActivity() {
             habit.unit = binding.unitInput.text.trim().toString()
         }
         habit.type = habitType
+        habit.emoji = binding.emojiInput.text.trim().toString()
+        habit.krKind = if (binding.quitCheckbox.isChecked) "quit" else ""
+        habit.minimum = binding.minimumInput.text.toString().toDoubleOrNull() ?: 0.0
+        habit.quickValue = binding.quickValueInput.text.toString().toDoubleOrNull() ?: 0.0
+        habit.weeklyGoal = binding.weeklyGoalInput.text.toString().toDoubleOrNull() ?: 0.0
+        habit.pausedFrom = pausedFrom
+        habit.pausedUntil = pausedUntil
+        habit.dayPart = dayPart
+        habit.stackAfter = stackAfter
+        habit.scheduleDays = if (scheduleDays.isEmpty) 0 else scheduleDays.toInteger()
 
         val command = if (habitId >= 0) {
             EditHabitCommand(
@@ -354,6 +466,64 @@ class EditHabitActivity : AppCompatActivity() {
         }
     }
 
+    private fun populateDayPart() {
+        binding.dayPartPicker.text = when (dayPart) {
+            "morning" -> getString(R.string.kr_day_morning)
+            "afternoon" -> getString(R.string.kr_day_afternoon)
+            "evening" -> getString(R.string.kr_day_evening)
+            else -> getString(R.string.kr_day_anytime)
+        }
+    }
+
+    private fun populateStackAfter() {
+        var label: String? = null
+        if (stackAfter.isNotEmpty()) {
+            val component = (application as HabitsApplication).component
+            val other = component.habitList.getByUUID(stackAfter)
+            if (other != null) {
+                val prefix = if (other.emoji.isNotEmpty()) "${other.emoji} " else ""
+                label = prefix + other.name
+            }
+        }
+        binding.stackAfterPicker.text = label ?: getString(R.string.kr_stack_none)
+    }
+
+    private fun populateScheduleDays() {
+        binding.scheduleDaysPicker.text = if (scheduleDays.isEmpty) {
+            getString(R.string.every_day)
+        } else {
+            scheduleDays.toFormattedString(this)
+        }
+    }
+
+    private fun populatePause() {
+        binding.pausedFromPicker.text = pausedFrom.ifEmpty { getString(R.string.kr_pause_none) }
+        binding.pausedUntilPicker.text = pausedUntil.ifEmpty { getString(R.string.kr_pause_none) }
+        binding.pauseClearButton.visibility =
+            if (pausedFrom.isNotEmpty() || pausedUntil.isNotEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun pickPauseDate(isFrom: Boolean) {
+        val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val current = if (isFrom) pausedFrom else pausedUntil
+        val calendar = Calendar.getInstance()
+        try {
+            if (current.isNotEmpty()) calendar.time = format.parse(current)!!
+        } catch (_: Exception) {
+        }
+        DatePickerDialog(
+            this,
+            { _, year, month, dayOfMonth ->
+                val picked = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayOfMonth)
+                if (isFrom) pausedFrom = picked else pausedUntil = picked
+                populatePause()
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        ).show()
+    }
+
     private fun updateColors() {
         androidColor = themeSwitcher.currentTheme.color(color).toInt()
         binding.colorButton.backgroundTintList = ColorStateList.valueOf(androidColor)
@@ -380,6 +550,16 @@ class EditHabitActivity : AppCompatActivity() {
             putInt("reminderHour", reminderHour)
             putInt("reminderMin", reminderMin)
             putInt("reminderDays", reminderDays.toInteger())
+            putString("emoji", emoji)
+            putString("krKind", krKind)
+            putDouble("minimum", minimum)
+            putDouble("quickValue", quickValue)
+            putDouble("weeklyGoal", weeklyGoal)
+            putString("pausedFrom", pausedFrom)
+            putString("pausedUntil", pausedUntil)
+            putString("dayPart", dayPart)
+            putString("stackAfter", stackAfter)
+            putInt("scheduleDays", if (scheduleDays.isEmpty) 0 else scheduleDays.toInteger())
         }
     }
 }

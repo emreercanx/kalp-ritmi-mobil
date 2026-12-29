@@ -40,6 +40,17 @@ data class Habit(
     var type: HabitType = HabitType.YES_NO,
     var unit: String = "",
     var uuid: String? = null,
+    // Kalp Ritmi ek alanları
+    var emoji: String = "",
+    var krKind: String = "",
+    var minimum: Double = 0.0,
+    var quickValue: Double = 0.0,
+    var weeklyGoal: Double = 0.0,
+    var pausedFrom: String = "",
+    var pausedUntil: String = "",
+    var dayPart: String = "",
+    var stackAfter: String = "",
+    var scheduleDays: Int = 0,
     val computedEntries: EntryList,
     val originalEntries: EntryList,
     val scores: ScoreList,
@@ -129,6 +140,16 @@ data class Habit(
         this.type = other.type
         this.unit = other.unit
         this.uuid = other.uuid
+        this.emoji = other.emoji
+        this.krKind = other.krKind
+        this.minimum = other.minimum
+        this.quickValue = other.quickValue
+        this.weeklyGoal = other.weeklyGoal
+        this.pausedFrom = other.pausedFrom
+        this.pausedUntil = other.pausedUntil
+        this.dayPart = other.dayPart
+        this.stackAfter = other.stackAfter
+        this.scheduleDays = other.scheduleDays
     }
 
     override fun equals(other: Any?): Boolean {
@@ -150,6 +171,16 @@ data class Habit(
         if (type != other.type) return false
         if (unit != other.unit) return false
         if (uuid != other.uuid) return false
+        if (emoji != other.emoji) return false
+        if (krKind != other.krKind) return false
+        if (minimum != other.minimum) return false
+        if (quickValue != other.quickValue) return false
+        if (weeklyGoal != other.weeklyGoal) return false
+        if (pausedFrom != other.pausedFrom) return false
+        if (pausedUntil != other.pausedUntil) return false
+        if (dayPart != other.dayPart) return false
+        if (stackAfter != other.stackAfter) return false
+        if (scheduleDays != other.scheduleDays) return false
 
         return true
     }
@@ -170,6 +201,16 @@ data class Habit(
         result = 31 * result + type.value
         result = 31 * result + unit.hashCode()
         result = 31 * result + (uuid?.hashCode() ?: 0)
+        result = 31 * result + emoji.hashCode()
+        result = 31 * result + krKind.hashCode()
+        result = 31 * result + minimum.hashCode()
+        result = 31 * result + quickValue.hashCode()
+        result = 31 * result + weeklyGoal.hashCode()
+        result = 31 * result + pausedFrom.hashCode()
+        result = 31 * result + pausedUntil.hashCode()
+        result = 31 * result + dayPart.hashCode()
+        result = 31 * result + stackAfter.hashCode()
+        result = 31 * result + scheduleDays
         return result
     }
 }

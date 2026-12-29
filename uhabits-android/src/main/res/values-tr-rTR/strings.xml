@@ -220,4 +220,29 @@
     <string name="pref_midnight_delay_description">Yeni gün saat 03:00\'ten sonra başlar. Geç saatlerde uyuyanlar için kullanışlıdır. Uygulamanın yeniden başlatılmasını gerektirir.</string>
     <string name="select_public_backup_folder">Genel yedekleme klasörünü seç</string>
     <string name="no_public_backup_folder_selected">Klasör seçilmedi</string>
+
+    <!-- Kalp Ritmi -->
+    <string name="kr_section">Kalp Ritmi</string>
+    <string name="kr_emoji">Simge</string>
+    <string name="kr_emoji_hint">Tek bir emoji yeterli</string>
+    <string name="kr_day_part">Günün bölümü</string>
+    <string name="kr_day_anytime">Gün içinde</string>
+    <string name="kr_day_morning">Sabah</string>
+    <string name="kr_day_afternoon">Öğleden sonra</string>
+    <string name="kr_day_evening">Akşam</string>
+    <string name="kr_quit">Bırakma alışkanlığı</string>
+    <string name="kr_minimum">Minimum sürüm</string>
+    <string name="kr_minimum_hint">Tamam sayılan alt sınır</string>
+    <string name="kr_quick_value">Hızlı değer</string>
+    <string name="kr_quick_value_hint">Tek dokunuşla yazılacak sayı</string>
+    <string name="kr_weekly_goal">Haftalık hedef</string>
+    <string name="kr_weekly_goal_hint">İsteğe bağlı</string>
+    <string name="kr_schedule_days">Günler</string>
+    <string name="kr_stack_after">Şundan sonra</string>
+    <string name="kr_stack_none">Bağlantı yok</string>
+    <string name="kr_pause">Mola</string>
+    <string name="kr_pause_from">Başlangıç</string>
+    <string name="kr_pause_until">Bitiş</string>
+    <string name="kr_pause_clear">Molayı temizle</string>
+    <string name="kr_pause_none">Tarih seç</string>
 </resources>

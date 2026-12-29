@@ -25,7 +25,17 @@ data class HabitData(
     var targetType: Int = 0,
     var unit: String = "",
     var uuid: String? = null,
-    var category: String = ""
+    var category: String = "",
+    var emoji: String = "",
+    var krKind: String = "",
+    var minimum: Double = 0.0,
+    var quickValue: Double = 0.0,
+    var weeklyGoal: Double = 0.0,
+    var pausedFrom: String = "",
+    var pausedUntil: String = "",
+    var dayPart: String = "",
+    var stackAfter: String = "",
+    var scheduleDays: Int = 0
 )
 
 class HabitRepository(private val db: Database) {
@@ -33,7 +43,9 @@ class HabitRepository(private val db: Database) {
         db.prepareStatement(
             """SELECT id, name, description, question, freq_num, freq_den, color,
                position, reminder_hour, reminder_min, reminder_days, highlight,
-               archived, type, target_value, target_type, unit, uuid, category
+               archived, type, target_value, target_type, unit, uuid, category,
+               emoji, kr_kind, minimum, quick_value, weekly_goal, paused_from,
+               paused_until, day_part, stack_after, schedule_days
                FROM Habits ORDER BY position"""
         )
     }
@@ -42,8 +54,10 @@ class HabitRepository(private val db: Database) {
         db.prepareStatement(
             """INSERT INTO Habits(name, description, question, freq_num, freq_den,
                color, position, reminder_hour, reminder_min, reminder_days,
-               highlight, archived, type, target_value, target_type, unit, uuid, category)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
+               highlight, archived, type, target_value, target_type, unit, uuid, category,
+               emoji, kr_kind, minimum, quick_value, weekly_goal, paused_from,
+               paused_until, day_part, stack_after, schedule_days)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
         )
     }
 
@@ -51,8 +65,10 @@ class HabitRepository(private val db: Database) {
         db.prepareStatement(
             """INSERT INTO Habits(id, name, description, question, freq_num, freq_den,
                color, position, reminder_hour, reminder_min, reminder_days,
-               highlight, archived, type, target_value, target_type, unit, uuid, category)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
+               highlight, archived, type, target_value, target_type, unit, uuid, category,
+               emoji, kr_kind, minimum, quick_value, weekly_goal, paused_from,
+               paused_until, day_part, stack_after, schedule_days)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
         )
     }
 
@@ -61,7 +77,9 @@ class HabitRepository(private val db: Database) {
             """UPDATE Habits SET name=?, description=?, question=?, freq_num=?,
                freq_den=?, color=?, position=?, reminder_hour=?, reminder_min=?,
                reminder_days=?, highlight=?, archived=?, type=?, target_value=?,
-               target_type=?, unit=?, uuid=?, category=? WHERE id=?"""
+               target_type=?, unit=?, uuid=?, category=?, emoji=?, kr_kind=?,
+               minimum=?, quick_value=?, weekly_goal=?, paused_from=?, paused_until=?,
+               day_part=?, stack_after=?, schedule_days=? WHERE id=?"""
         )
     }
 
@@ -95,7 +113,7 @@ class HabitRepository(private val db: Database) {
     fun update(data: HabitData) {
         updateStmt.reset()
         bindForInsert(updateStmt, data)
-        updateStmt.bindLong(19, data.id!!)
+        updateStmt.bindLong(29, data.id!!)
         updateStmt.step()
     }
 
@@ -151,7 +169,17 @@ class HabitRepository(private val db: Database) {
             targetType = stmt.getInt(15),
             unit = stmt.getText(16),
             uuid = stmt.getTextOrNull(17),
-            category = stmt.getText(18)
+            category = stmt.getText(18),
+            emoji = stmt.getText(19),
+            krKind = stmt.getText(20),
+            minimum = stmt.getReal(21),
+            quickValue = stmt.getReal(22),
+            weeklyGoal = stmt.getReal(23),
+            pausedFrom = stmt.getText(24),
+            pausedUntil = stmt.getText(25),
+            dayPart = stmt.getText(26),
+            stackAfter = stmt.getText(27),
+            scheduleDays = stmt.getInt(28)
         )
     }
 }
