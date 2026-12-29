@@ -81,30 +81,6 @@
         </activity>
 
         <activity
-            android:name=".activities.kr.KrQuickTodosActivity"
-            android:label="@string/kr_quick_todos">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".activities.habits.list.ListHabitsActivity" />
-        </activity>
-
-        <activity
-            android:name=".activities.kr.KrPlanActivity"
-            android:label="@string/kr_plan">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".activities.habits.list.ListHabitsActivity" />
-        </activity>
-
-        <activity
-            android:name=".activities.kr.KrPrayerActivity"
-            android:label="@string/kr_prayer_title">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".activities.habits.list.ListHabitsActivity" />
-        </activity>
-
-        <activity
             android:name=".activities.kr.KrSyncActivity"
             android:label="@string/kr_sync_title">
             <meta-data

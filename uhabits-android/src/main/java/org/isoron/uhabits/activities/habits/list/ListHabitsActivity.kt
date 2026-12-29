@@ -24,18 +24,33 @@ import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build
 import android.os.Bundle
+import android.app.DatePickerDialog
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat.checkSelfPermission
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.isoron.platform.time.LocalDate
+import org.isoron.platform.gui.toInt
+import org.isoron.platform.time.getToday
 import org.isoron.uhabits.BaseExceptionHandler
 import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.R
+import org.isoron.uhabits.activities.common.dialogs.CheckmarkDialog
+import org.isoron.uhabits.activities.common.dialogs.NumberDialog
+import org.isoron.uhabits.activities.kr.KrSyncEngine
+import org.isoron.uhabits.core.commands.CreateRepetitionCommand
+import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.preferences.Preferences
+import org.isoron.uhabits.core.ui.callbacks.CheckMarkDialogCallback
+import org.isoron.uhabits.core.ui.callbacks.NumberPickerCallback
+import org.isoron.uhabits.utils.currentTheme
+import org.isoron.uhabits.utils.dismissCurrentAndShow
+import java.util.Calendar
 import org.isoron.uhabits.core.tasks.TaskRunner
 import org.isoron.uhabits.core.ui.ThemeSwitcher.Companion.THEME_DARK
 import org.isoron.uhabits.core.utils.MidnightTimer
@@ -104,10 +119,34 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         midnightTimer.onPause()
         screen.onDetached()
         dismissCurrentDialog()
+        // Uygulamadan çıkarken kasaya otomatik aktar
+        if (KrSyncEngine.treeUri(this) != null) {
+            val appContext = applicationContext
+            Thread { KrSyncEngine.export(appContext) }.start()
+        }
         super.onPause()
     }
 
     override fun onResume() {
+        super.onResume()
+        // Uygulamaya girerken kasadan otomatik al ve geri yaz
+        if (KrSyncEngine.treeUri(this) != null) {
+            val appContext = applicationContext
+            Thread {
+                val result = KrSyncEngine.syncBoth(appContext)
+                runOnUiThread {
+                    try {
+                        screen.refresh()
+                    } catch (_: Throwable) {
+                    }
+                    Log.i("ListHabitsActivity", result)
+                }
+            }.start()
+        }
+        resumeAfterAutoSync()
+    }
+
+    private fun resumeAfterAutoSync() {
         screen.refresh()
         screen.onAttached()
         rootView.postInvalidate()
@@ -144,7 +183,6 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             restartWithFade(ListHabitsActivity::class.java)
         }
         parseIntents()
-        super.onResume()
     }
 
     private fun scheduleReminders() {
@@ -157,8 +195,67 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == R.id.actionFutureDate) {
+            openFutureDateDialog()
+            return true
+        }
         invalidateOptionsMenu()
         return menu.onItemSelected(item)
+    }
+
+    /** İleri bir tarih için alışkanlık kaydı girer (tik, sayı veya atla). */
+    private fun openFutureDateDialog() {
+        val habits = appComponent.habitList.toList().filter { !it.isArchived }
+        if (habits.isEmpty()) {
+            Toast.makeText(this, "Önce bir alışkanlık ekle", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = habits.map { h -> (if (h.emoji.isNotBlank()) h.emoji + " " else "") + h.name }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("İleri tarih: alışkanlık seç")
+            .setItems(labels) { _, which ->
+                val habit = habits[which]
+                val cal = Calendar.getInstance()
+                cal.add(Calendar.DAY_OF_MONTH, 1)
+                DatePickerDialog(
+                    this,
+                    { _, year, month, dayOfMonth ->
+                        val date = LocalDate(year, month + 1, dayOfMonth)
+                        val entry = habit.computedEntries.get(date)
+                        val list = appComponent.habitList
+                        val runner = appComponent.commandRunner
+                        if (habit.isNumerical) {
+                            val dialog = NumberDialog()
+                            dialog.arguments = Bundle().apply {
+                                putDouble("value", entry.value / 1000.0)
+                                putString("notes", entry.notes)
+                            }
+                            dialog.onToggle = { v, n ->
+                                runner.run(CreateRepetitionCommand(list, habit, date, Math.round(v * 1000).toInt(), n))
+                                screen.refresh()
+                            }
+                            dialog.dismissCurrentAndShow(supportFragmentManager, "futureNumberDialog")
+                        } else {
+                            val dialog = CheckmarkDialog()
+                            val theme = rootView.currentTheme()
+                            dialog.arguments = Bundle().apply {
+                                putInt("color", theme.color(habit.color).toInt())
+                                putInt("value", entry.value)
+                                putString("notes", entry.notes)
+                            }
+                            dialog.onToggle = { v, n ->
+                                runner.run(CreateRepetitionCommand(list, habit, date, v, n))
+                                screen.refresh()
+                            }
+                            dialog.dismissCurrentAndShow(supportFragmentManager, "futureCheckmarkDialog")
+                        }
+                    },
+                    cal.get(Calendar.YEAR),
+                    cal.get(Calendar.MONTH),
+                    cal.get(Calendar.DAY_OF_MONTH)
+                ).show()
+            }
+            .show()
     }
 
     @Deprecated("Deprecated in Java")
