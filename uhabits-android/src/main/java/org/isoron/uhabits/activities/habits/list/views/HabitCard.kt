@@ -76,7 +76,7 @@ class HabitCardView(
         val r = newState.record
         val c = getActiveColor(r)
         label.apply {
-            text = r.name
+            text = if (r.emoji.isNotBlank()) "${r.emoji} ${r.name}" else r.name
             setTextColor(c)
         }
         scoreRing.apply {

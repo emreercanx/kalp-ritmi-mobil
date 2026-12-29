@@ -89,7 +89,8 @@ object ListHabitsPresenter {
                     notes = entries.map { it.notes },
                     category = habit.category,
                     quickValue = habit.quickValue,
-                    dayPart = habit.dayPart
+                    dayPart = habit.dayPart,
+                    emoji = habit.emoji
                 )
             )
         }
@@ -120,5 +121,6 @@ data class HabitCardState(
     val notes: List<String>,
     val category: String,
     val quickValue: Double = 0.0,
-    val dayPart: String = ""
+    val dayPart: String = "",
+    val emoji: String = ""
 )
