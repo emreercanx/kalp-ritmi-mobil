@@ -53,6 +53,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         binding.frequencyCard.setState(data.frequency)
         binding.historyCard.setState(data.history)
         binding.barCard.setState(data.bar)
+        data.kr?.let { binding.krCard.setState(it) } ?: run { binding.krCard.visibility = GONE }
         if (data.isNumerical) {
             binding.overviewCard.visibility = GONE
         } else {

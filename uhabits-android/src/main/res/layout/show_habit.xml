@@ -78,6 +78,13 @@
                 android:gravity="center"
                 android:paddingBottom="0dp" />
 
+            <org.isoron.uhabits.activities.habits.show.views.KrCardView
+                android:id="@+id/krCard"
+                style="@style/Card"
+                android:orientation="vertical"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp" />
+
             <org.isoron.uhabits.activities.habits.show.views.StreakCardView
                 android:id="@+id/streakCard"
                 style="@style/Card" />

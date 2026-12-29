@@ -30,6 +30,8 @@ import org.isoron.uhabits.core.ui.screens.habits.show.views.FrequencyCardPresent
 import org.isoron.uhabits.core.ui.screens.habits.show.views.FrequencyCardState
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardState
+import org.isoron.uhabits.core.ui.screens.habits.show.views.KrCardPresenter
+import org.isoron.uhabits.core.ui.screens.habits.show.views.KrCardState
 import org.isoron.uhabits.core.ui.screens.habits.show.views.NotesCardPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.views.NotesCardState
 import org.isoron.uhabits.core.ui.screens.habits.show.views.OverviewCardPresenter
@@ -57,7 +59,8 @@ data class ShowHabitState(
     val frequency: FrequencyCardState,
     val history: HistoryCardState,
     val bar: BarCardState,
-    val theme: Theme
+    val theme: Theme,
+    val kr: KrCardState? = null
 )
 
 class ShowHabitPresenter(
@@ -138,7 +141,8 @@ class ShowHabitPresenter(
                     boolSpinnerPosition = preferences.barCardBoolSpinnerPosition,
                     numericalSpinnerPosition = preferences.barCardNumericalSpinnerPosition,
                     theme = theme
-                )
+                ),
+                kr = KrCardPresenter.buildState(habit, theme)
             )
         }
     }
