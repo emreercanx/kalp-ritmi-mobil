@@ -139,7 +139,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
                     }
                 }
             }
-            syncHandler.postDelayed(attempt, 250)
+            syncHandler.postDelayed(attempt, 100)
         }
         super.onPause()
     }

@@ -109,6 +109,8 @@ object KrSyncEngine {
         }
         val byHabitId = habits.associateBy { it.id }
         val byMonth = LinkedHashMap<String, StringBuilder>()
+        val lastTs = prefs(context).getLong(KEY_LAST_TS, 0L)
+        val exportTs = maxOf(System.currentTimeMillis(), lastTs + 1)
         val db = KrDb.open(context)
         if (db != null) {
             try {
@@ -131,7 +133,7 @@ object KrSyncEngine {
                         } else {
                             line.put("v", if (value == Entry.YES_MANUAL || value == Entry.YES_AUTO) 1 else 0)
                         }
-                        line.put("ts", ts)
+                        line.put("ts", exportTs)
                         byMonth.getOrPut(month) { StringBuilder() }.append(line.toString()).append("\n")
                     }
                 }
@@ -190,6 +192,7 @@ object KrSyncEngine {
     /** Ana iş parçacığında çağrılmalı: kasadan okunan veriyi uygulamaya uygular. */
     fun applyImport(context: Context, snapshot: VaultSnapshot): String {
         val habitsJson = snapshot.habitsJson ?: return "habits.json bulunamadı"
+        val ignoreUpToTs = prefs(context).getLong(KEY_LAST_TS, 0L)
         return try {
             val component = comp(context)
             val list = component.habitList
@@ -264,6 +267,7 @@ object KrSyncEngine {
                     val h = o.optString("h", "")
                     val d = o.optString("d", "")
                     if (h.isEmpty() || !Regex("\\d{4}-\\d{2}-\\d{2}").matches(d)) continue
+                    if (o.optLong("ts", 0) <= ignoreUpToTs) continue
                     val key = "$h|$d"
                     val prev = latest[key]
                     if (prev == null || o.optLong("ts", 0) >= prev.optLong("ts", 0)) latest[key] = o
@@ -297,6 +301,7 @@ object KrSyncEngine {
     }
 
     private const val KEY_LAST_SIG = "lastSig"
+    private const val KEY_LAST_TS = "lastTs"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -314,11 +319,16 @@ object KrSyncEngine {
 
     /** Yerel veriyi senkron olarak kasaya yazar (küçük dosyalar) ve kasa imzasını kaydeder. */
     fun exportLocalNow(context: Context): String {
+        val lastTs = prefs(context).getLong(KEY_LAST_TS, 0L)
+        val exportTs = maxOf(System.currentTimeMillis(), lastTs + 1)
         val payload = buildExportPayload(context)
         val result = writeExportPayload(context, payload)
         try {
             val snapshot = readVault(context)
-            prefs(context).edit().putString(KEY_LAST_SIG, signature(snapshot)).apply()
+            prefs(context).edit()
+                .putString(KEY_LAST_SIG, signature(snapshot))
+                .putLong(KEY_LAST_TS, exportTs)
+                .apply()
         } catch (_: Throwable) {
         }
         return result
@@ -338,9 +348,29 @@ object KrSyncEngine {
         val currentSig = signature(snapshot)
         val lastSig = prefs(context).getString(KEY_LAST_SIG, null)
         val vaultChanged = lastSig == null || lastSig != currentSig
-        val importResult = if (vaultChanged) applyImport(context, snapshot) else "Kasa değişmemiş"
-        val exportResult = exportLocalNow(context)
-        return "$importResult · $exportResult"
+        if (!vaultChanged) {
+            return "Kasa değişmemiş · " + exportLocalNow(context)
+        }
+        // Kasa değişmiş: yalnızca bizim son yazdığımızdan yeni satırları içe aktar.
+        val importResult = applyImport(context, snapshot)
+        // İçe aktarma komutları arka planda tamamlanır; dışa aktarmayı kısa bir gecikmeyle yap.
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val appContext = context.applicationContext
+        val deadline = System.currentTimeMillis() + 4000
+        val exportTask = object : Runnable {
+            override fun run() {
+                try {
+                    if (comp(appContext).taskRunner.activeTaskCount > 0 && System.currentTimeMillis() < deadline) {
+                        handler.postDelayed(this, 200)
+                        return
+                    }
+                    exportLocalNow(appContext)
+                } catch (_: Throwable) {
+                }
+            }
+        }
+        handler.postDelayed(exportTask, 800)
+        return importResult
     }
 
     /** Ana iş parçacığında gerçekleştirilen tam senkron (küçük dosyalar için yeterince hızlı). */
