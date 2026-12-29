@@ -71,11 +71,14 @@ class HabitCardListAdapter(
     private var rows: MutableList<Row> = mutableListOf()
     private val categoryIds = HashMap<String, Long>()
     private var nextCategoryId = CATEGORY_ID_BASE
+    private var dayPartIds = HashMap<String, Long>()
+    private var nextDayPartId = DAY_PART_ID_BASE
 
     companion object {
         const val VIEW_TYPE_HABIT = 0
         const val VIEW_TYPE_CATEGORY = 1
         private const val CATEGORY_ID_BASE = 1L shl 62
+        private const val DAY_PART_ID_BASE = 2L shl 62
     }
 
     private var isDragging = false
@@ -108,11 +111,38 @@ class HabitCardListAdapter(
         observable.notifyListeners()
     }
 
+    private fun dayPartRank(part: String): Int = when (part) {
+        "morning" -> 0
+        "afternoon" -> 1
+        "evening" -> 2
+        else -> 3
+    }
+
+    private fun dayPartIdFor(part: String): Long {
+        val existing = dayPartIds[part]
+        if (existing != null) return existing
+        val id = nextDayPartId
+        nextDayPartId++
+        dayPartIds[part] = id
+        return id
+    }
+
     private fun buildRows(habits: List<HabitCardState>): List<Row> {
         if (habits.isEmpty()) return emptyList()
         val built = mutableListOf<Row>()
+        val useDayParts = habits.any { it.dayPart.isNotBlank() }
+        val ordered = if (useDayParts) habits.sortedBy { dayPartRank(it.dayPart) } else habits
         var lastHeader: String? = null
-        habits.forEach { card ->
+        var lastDayPart: String? = null
+        ordered.forEach { card ->
+            if (useDayParts) {
+                val part = if (card.dayPart.isBlank()) "anytime" else card.dayPart
+                if (part != lastDayPart) {
+                    built.add(Row.DayPart(dayPartIdFor(part), part))
+                    lastDayPart = part
+                    lastHeader = null
+                }
+            }
             val cat = card.category
             if (cat.isNotBlank() && cat != lastHeader) {
                 built.add(Row.Category(categoryIdFor(cat), cat))
@@ -122,6 +152,22 @@ class HabitCardListAdapter(
         }
         return built
     }
+
+    private fun dayPartTitle(context: android.content.Context, part: String): String = when (part) {
+        "morning" -> context.getString(org.isoron.uhabits.R.string.kr_day_morning)
+        "afternoon" -> context.getString(org.isoron.uhabits.R.string.kr_day_afternoon)
+        "evening" -> context.getString(org.isoron.uhabits.R.string.kr_day_evening)
+        else -> context.getString(org.isoron.uhabits.R.string.kr_day_anytime)
+    }
+
+    fun dayPartAt(position: Int): String? = when (val row = rows.getOrNull(position)) {
+        is Row.DayPart -> row.part
+        else -> null
+    }
+
+    fun perfectDue(): Int = state?.perfectDue ?: 0
+
+    fun perfectDone(): Int = state?.perfectDone ?: 0
 
     private fun categoryIdFor(category: String): Long {
         val existing = categoryIds[category]
@@ -136,6 +182,7 @@ class HabitCardListAdapter(
         return when (val row = rows.getOrNull(position)) {
             is Row.Habit -> row.card
             is Row.Category -> null
+            is Row.DayPart -> null
             null -> null
         }
     }
@@ -144,6 +191,7 @@ class HabitCardListAdapter(
         return when (val row = rows.getOrNull(position)) {
             is Row.Category -> row.title
             is Row.Habit -> null
+            is Row.DayPart -> null
             null -> null
         }
     }
@@ -164,6 +212,7 @@ class HabitCardListAdapter(
         return when (val row = rows[position]) {
             is Row.Habit -> row.card.id
             is Row.Category -> row.id
+            is Row.DayPart -> row.id
         }
     }
 
@@ -171,6 +220,7 @@ class HabitCardListAdapter(
         return when (rows[position]) {
             is Row.Habit -> VIEW_TYPE_HABIT
             is Row.Category -> VIEW_TYPE_CATEGORY
+            is Row.DayPart -> VIEW_TYPE_CATEGORY
         }
     }
 
@@ -202,6 +252,12 @@ class HabitCardListAdapter(
             is Row.Category -> {
                 val categoryView = (holder as CategoryViewHolder).itemView as CategoryView
                 categoryView.setState(CategoryViewState(row.title))
+                listView!!.bindCategoryView(holder as CategoryViewHolder)
+            }
+            is Row.DayPart -> {
+                val categoryView = (holder as CategoryViewHolder).itemView as CategoryView
+                val title = dayPartTitle(categoryView.context, row.part)
+                categoryView.setState(CategoryViewState(title))
                 listView!!.bindCategoryView(holder as CategoryViewHolder)
             }
         }
@@ -328,6 +384,7 @@ class HabitCardListAdapter(
                 targetCategory = row.title
                 break
             }
+            if (row is Row.DayPart) break
         }
         val above = rows.getOrNull(k - 1)
         val below = rows.getOrNull(k + 1)
@@ -348,6 +405,7 @@ class HabitCardListAdapter(
 sealed class Row {
     data class Habit(val card: HabitCardState) : Row()
     data class Category(val id: Long, val title: String) : Row()
+    data class DayPart(val id: Long, val part: String) : Row()
 }
 
 data class ReorderDragResult(

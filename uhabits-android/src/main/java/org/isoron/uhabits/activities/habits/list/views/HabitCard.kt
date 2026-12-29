@@ -100,7 +100,8 @@ class HabitCardView(
                 c,
                 r.unit,
                 r.notes,
-                newState.buttonCount
+                newState.buttonCount,
+                r.quickValue
             )
         )
         setSelected(newState.selected)
@@ -171,6 +172,13 @@ class HabitCardView(
                 val location = getAbsoluteButtonLocation(date)
                 state?.record?.id?.let { habitId ->
                     controller.onEdit(habitId, date, location.x, location.y)
+                }
+            }
+            onQuickAdd = { date ->
+                triggerRipple(date)
+                val location = getAbsoluteButtonLocation(date)
+                state?.record?.id?.let { habitId ->
+                    controller.onQuickAdd(habitId, date, location.x, location.y)
                 }
             }
         }

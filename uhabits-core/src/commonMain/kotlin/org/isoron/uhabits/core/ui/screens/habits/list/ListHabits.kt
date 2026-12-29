@@ -19,6 +19,7 @@
 package org.isoron.uhabits.core.ui.screens.habits.list
 
 import org.isoron.platform.time.getToday
+import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.HabitList.Order
 import org.isoron.uhabits.core.models.HabitMatcher
@@ -32,7 +33,9 @@ data class ListHabitsState(
     val secondaryOrder: Order,
     val isSortable: Boolean,
     val checkmarkCount: Int,
-    val theme: Theme
+    val theme: Theme,
+    val perfectDue: Int = 0,
+    val perfectDone: Int = 0
 )
 
 object ListHabitsPresenter {
@@ -50,6 +53,23 @@ object ListHabitsPresenter {
 
         val today = getToday()
         val dateFrom = today.minus(checkmarkCount - 1)
+        val todayText = today.year.toString().padStart(4, '0') + "-" +
+            today.month.toString().padStart(2, '0') + "-" +
+            today.day.toString().padStart(2, '0')
+        val weekdayBit = 1 shl ((today.dayOfWeek.daysSinceSunday + 1) % 7)
+        var perfectDue = 0
+        var perfectDone = 0
+        for (habit in allHabits) {
+            if (habit.isArchived) continue
+            if (habit.pausedFrom.isNotEmpty() && habit.pausedUntil.isNotEmpty() &&
+                habit.pausedFrom <= todayText && todayText <= habit.pausedUntil
+            ) continue
+            if (habit.scheduleDays != 0 && (habit.scheduleDays and weekdayBit) == 0) continue
+            val entry = habit.computedEntries.get(today)
+            if (entry.value == Entry.SKIP) continue
+            perfectDue++
+            if (entry.completed) perfectDone++
+        }
         val items = mutableListOf<HabitCardState>()
         for (habit in view) {
             val id = habit.id ?: continue
@@ -67,7 +87,9 @@ object ListHabitsPresenter {
                     checkmarks = entries.map { it.value },
                     completed = entries.map { it.completed },
                     notes = entries.map { it.notes },
-                    category = habit.category
+                    category = habit.category,
+                    quickValue = habit.quickValue,
+                    dayPart = habit.dayPart
                 )
             )
         }
@@ -78,7 +100,9 @@ object ListHabitsPresenter {
             secondaryOrder = secondaryOrder,
             isSortable = primaryOrder == Order.BY_POSITION,
             checkmarkCount = checkmarkCount,
-            theme = theme
+            theme = theme,
+            perfectDue = perfectDue,
+            perfectDone = perfectDone
         )
     }
 }
@@ -94,5 +118,7 @@ data class HabitCardState(
     val checkmarks: List<Int>,
     val completed: List<Boolean>,
     val notes: List<String>,
-    val category: String
+    val category: String,
+    val quickValue: Double = 0.0,
+    val dayPart: String = ""
 )

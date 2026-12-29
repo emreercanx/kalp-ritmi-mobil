@@ -45,7 +45,8 @@ data class NumberButtonState(
     val value: Double,
     val completed: Boolean,
     val units: String,
-    val notes: String
+    val notes: String,
+    val quickValue: Double = 0.0
 )
 
 private val BOLD_TYPEFACE = Typeface.create("sans-serif-condensed", Typeface.BOLD)
@@ -74,6 +75,7 @@ class NumberButtonView(
     private var state = NumberButtonState(0, 0.0, false, "", "")
 
     var onEdit: () -> Unit = { }
+    var onQuickAdd: () -> Unit = { }
 
     private var drawer: Drawer = Drawer(context)
 
@@ -88,7 +90,7 @@ class NumberButtonView(
     }
 
     override fun onClick(v: View) {
-        onEdit()
+        if (state.quickValue > 0.0 && state.value >= 0.0) onQuickAdd() else onEdit()
     }
 
     override fun onLongClick(v: View): Boolean {
@@ -135,6 +137,13 @@ class NumberButtonView(
             typeface = BOLD_TYPEFACE
             isAntiAlias = true
             textAlign = Paint.Align.CENTER
+        }
+
+        private val pQuick: TextPaint = TextPaint().apply {
+            textSize = dim(R.dimen.tinyTextSize)
+            typeface = NORMAL_TYPEFACE
+            isAntiAlias = true
+            textAlign = Paint.Align.LEFT
         }
 
         init {
@@ -203,6 +212,17 @@ class NumberButtonView(
                 }
                 rect.offset(0f, 1.3f * em)
                 canvas.drawText(trimmedUnits, rect.centerX(), rect.centerY(), pUnit)
+            }
+
+            if (state.quickValue > 0.0 && state.value >= 0.0) {
+                pQuick.color = activeColor
+                pQuick.alpha = 160
+                canvas.drawText(
+                    "+" + state.quickValue.toShortString(),
+                    dim(R.dimen.tinyTextSize) * 0.3f,
+                    dim(R.dimen.tinyTextSize) * 1.1f,
+                    pQuick
+                )
             }
 
             drawNotesIndicator(

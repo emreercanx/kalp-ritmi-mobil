@@ -32,7 +32,8 @@ data class NumberPanelState(
     val color: Int,
     val units: String,
     val notes: List<String>,
-    val buttonCount: Int
+    val buttonCount: Int,
+    val quickValue: Double = 0.0
 )
 
 class NumberPanelView(
@@ -41,11 +42,17 @@ class NumberPanelView(
     private val buttonFactory: NumberButtonViewFactory
 ) : ButtonPanelView<NumberButtonView>(context, preferences) {
 
-    private var state = NumberPanelState(emptyList(), emptyList(), 0, "", emptyList(), 0)
+    private var state = NumberPanelState(emptyList(), emptyList(), 0, "", emptyList(), 0, 0.0)
 
     private var dataOffset = 0
 
     var onEdit: (LocalDate) -> Unit = { _ -> }
+        set(value) {
+            field = value
+            setupButtons()
+        }
+
+    var onQuickAdd: (LocalDate) -> Unit = { _ -> }
         set(value) {
             field = value
             setupButtons()
@@ -88,10 +95,12 @@ class NumberPanelView(
                     when {
                         index + dataOffset < state.notes.size -> state.notes[index + dataOffset]
                         else -> ""
-                    }
+                    },
+                    state.quickValue
                 )
             )
             button.onEdit = { onEdit(date) }
+            button.onQuickAdd = { onQuickAdd(date) }
         }
     }
 }

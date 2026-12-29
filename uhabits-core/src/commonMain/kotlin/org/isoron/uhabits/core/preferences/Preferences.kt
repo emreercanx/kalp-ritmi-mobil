@@ -206,7 +206,7 @@ open class Preferences(private val storage: Storage) {
             storage.putString("pref_widget_opacity", value.toString())
         }
     open var isSkipEnabled: Boolean
-        get() = storage.getBoolean("pref_skip_enabled", false)
+        get() = storage.getBoolean("pref_skip_enabled", true)
         set(value) {
             storage.putBoolean("pref_skip_enabled", value)
         }

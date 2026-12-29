@@ -110,6 +110,17 @@ class ListHabitsRootView(
 
     override fun onModelChange() {
         updateEmptyView()
+        updatePerfectDay()
+    }
+
+    private fun updatePerfectDay() {
+        val due = listAdapter.perfectDue()
+        val done = listAdapter.perfectDone()
+        tbar.subtitle = when {
+            due == 0 -> resources.getString(R.string.kr_perfect_none)
+            done >= due -> resources.getString(R.string.kr_perfect_day, done, due)
+            else -> resources.getString(R.string.kr_today_progress, done, due)
+        }
     }
 
     private fun setupControllers() {

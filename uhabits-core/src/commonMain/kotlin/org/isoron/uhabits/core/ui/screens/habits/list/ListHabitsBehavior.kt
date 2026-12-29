@@ -78,6 +78,19 @@ open class ListHabitsBehavior(
         }
     }
 
+    open fun onQuickAdd(habitId: Long, date: LocalDate, x: Float, y: Float) {
+        val habit = habitList.getById(habitId) ?: return
+        if (habit.quickValue <= 0.0) return
+        val entry = habit.computedEntries.get(date)
+        val base = if (entry.value > org.isoron.uhabits.core.models.Entry.SKIP) entry.value else 0
+        val add = (habit.quickValue * 1000).roundToInt()
+        val value = base + add
+        commandRunner.run(CreateRepetitionCommand(habitList, habit, date, value, entry.notes))
+        if (habit.type == HabitType.NUMERICAL && value >= (habit.targetValue * 1000).roundToInt()) {
+            screen.showConfetti(habit.color, x, y)
+        }
+    }
+
     open fun onExportCSV() {
         val selected = habitList.toList()
         val outputDir = dirFinder.getCSVOutputDir()

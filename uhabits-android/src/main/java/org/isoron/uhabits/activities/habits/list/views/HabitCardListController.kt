@@ -54,7 +54,7 @@ class HabitCardListController(
         val category = adapter.categoryAt(position)
         if (category != null) {
             behavior.onRenameCategory(category)
-        } else {
+        } else if (adapter.dayPartAt(position) == null) {
             activeMode.onItemLongClick(position)
         }
     }
@@ -82,6 +82,10 @@ class HabitCardListController(
 
     override fun onEdit(habitId: Long, date: LocalDate, x: Float, y: Float) {
         behavior.onEdit(habitId, date, x, y)
+    }
+
+    override fun onQuickAdd(habitId: Long, date: LocalDate, x: Float, y: Float) {
+        behavior.onQuickAdd(habitId, date, x, y)
     }
 
     override fun onModelChange() {
