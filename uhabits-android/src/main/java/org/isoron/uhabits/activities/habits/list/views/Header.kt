@@ -26,9 +26,11 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextPaint
+import android.view.MotionEvent
 import android.view.View.MeasureSpec.EXACTLY
 import org.isoron.platform.time.JavaLocalDateFormatter
 import org.isoron.platform.time.getToday
+import org.isoron.uhabits.core.models.KrViewDate
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.common.views.ScrollableChart
 import org.isoron.uhabits.core.preferences.Preferences
@@ -56,6 +58,9 @@ class HeaderView(
     private var drawer = Drawer()
 
     private var state: HeaderState? = null
+
+    var onDateTap: () -> Unit = {}
+    var onDateLongTap: () -> Unit = {}
 
     fun setState(newState: HeaderState) {
         state = newState
@@ -96,6 +101,15 @@ class HeaderView(
         drawer.draw(canvas)
     }
 
+    override fun onSingleTapUp(e: MotionEvent): Boolean {
+        onDateTap()
+        return true
+    }
+
+    override fun onLongPress(e: MotionEvent) {
+        onDateLongTap()
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val height = dim(R.dimen.checkmarkHeight)
         setMeasuredDimension(widthMeasureSpec, height.toMeasureSpec(EXACTLY))
@@ -121,7 +135,7 @@ class HeaderView(
         }
 
         fun draw(canvas: Canvas) {
-            val today = getToday()
+            val today = KrViewDate.endDate()
             val width = dim(R.dimen.checkmarkWidth)
             val height = dim(R.dimen.checkmarkHeight)
             val isReversed = prefs.isCheckmarkSequenceReversed

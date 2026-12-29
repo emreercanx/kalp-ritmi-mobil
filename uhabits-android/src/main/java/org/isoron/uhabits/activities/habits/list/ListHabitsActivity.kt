@@ -199,6 +199,14 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             openFutureDateDialog()
             return true
         }
+        if (item.itemId == R.id.actionPickDate) {
+            rootView.openDatePicker()
+            return true
+        }
+        if (item.itemId == R.id.actionGoToday) {
+            rootView.resetToToday()
+            return true
+        }
         invalidateOptionsMenu()
         return menu.onItemSelected(item)
     }

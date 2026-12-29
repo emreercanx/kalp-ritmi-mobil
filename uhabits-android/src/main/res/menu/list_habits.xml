@@ -42,6 +42,21 @@
             app:showAsAction="never"/>
 
         <item
+            android:id="@+id/actionFutureDate"
+            android:title="@string/kr_future_date"
+            app:showAsAction="never"/>
+
+        <item
+            android:id="@+id/actionPickDate"
+            android:title="@string/kr_pick_date"
+            app:showAsAction="never"/>
+
+        <item
+            android:id="@+id/actionGoToday"
+            android:title="@string/kr_go_today"
+            app:showAsAction="never"/>
+
+        <item
             android:id="@+id/actionSync"
             android:title="@string/kr_sync_title"
             app:showAsAction="never"/>

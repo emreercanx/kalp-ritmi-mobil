@@ -71,6 +71,9 @@ class ListHabitsRootView(
     habitCardListViewFactory: HabitCardListViewFactory
 ) : FrameLayout(context), ModelObservable.Listener {
 
+    private val habitListForView: org.isoron.uhabits.core.models.HabitList
+        get() = listAdapter.allHabitsForView()
+
     val listView: HabitCardListView = habitCardListViewFactory.create()
     val llEmpty = EmptyListView(context)
     val tbar = buildToolbar()
@@ -106,6 +109,8 @@ class ListHabitsRootView(
         )
         addView(rootView, MATCH_PARENT, MATCH_PARENT)
         listAdapter.setListView(listView)
+        header.onDateTap = { openDatePicker() }
+        header.onDateLongTap = { resetToToday() }
     }
 
     override fun onModelChange() {
@@ -113,13 +118,67 @@ class ListHabitsRootView(
         updatePerfectDay()
     }
 
+    fun openDatePicker() {
+        val cal = java.util.Calendar.getInstance()
+        val end = org.isoron.uhabits.core.models.KrViewDate.endDate()
+        cal.set(end.year, end.month - 1, end.day)
+        android.app.DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                org.isoron.uhabits.core.models.KrViewDate.setEndDate(
+                    org.isoron.platform.time.LocalDate(year, month + 1, dayOfMonth)
+                )
+                listView.setDataOffset(0)
+                header.reset()
+                listAdapter.setState(
+                    org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsPresenter.buildState(
+                        allHabits = habitListForView,
+                        filter = listAdapter.filter,
+                        primaryOrder = listAdapter.primaryOrder,
+                        secondaryOrder = listAdapter.secondaryOrder,
+                        checkmarkCount = listView.checkmarkCount,
+                        theme = currentTheme(),
+                    )
+                )
+                updatePerfectDay()
+            },
+            cal.get(java.util.Calendar.YEAR),
+            cal.get(java.util.Calendar.MONTH),
+            cal.get(java.util.Calendar.DAY_OF_MONTH)
+        ).show()
+    }
+
+    fun resetToToday() {
+        org.isoron.uhabits.core.models.KrViewDate.goToToday()
+        listView.setDataOffset(0)
+        header.reset()
+        listAdapter.setState(
+            org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsPresenter.buildState(
+                allHabits = habitListForView,
+                filter = listAdapter.filter,
+                primaryOrder = listAdapter.primaryOrder,
+                secondaryOrder = listAdapter.secondaryOrder,
+                checkmarkCount = listView.checkmarkCount,
+                theme = currentTheme(),
+            )
+        )
+        updatePerfectDay()
+    }
+
     private fun updatePerfectDay() {
         val due = listAdapter.perfectDue()
         val done = listAdapter.perfectDone()
-        tbar.subtitle = when {
+        val base = when {
             due == 0 -> resources.getString(R.string.kr_perfect_none)
             done >= due -> resources.getString(R.string.kr_perfect_day, done, due)
             else -> resources.getString(R.string.kr_today_progress, done, due)
+        }
+        val end = org.isoron.uhabits.core.models.KrViewDate.endDate()
+        if (org.isoron.uhabits.core.models.KrViewDate.isToday()) {
+            tbar.subtitle = base
+        } else {
+            val dateText = String.format(java.util.Locale.US, "%02d.%02d.%04d", end.day, end.month, end.year)
+            tbar.subtitle = resources.getString(R.string.kr_viewing_date, dateText) + " · " + base
         }
     }
 

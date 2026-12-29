@@ -296,4 +296,7 @@
     <string name="kr_export_csv">CSV dışa aktar</string>
     <string name="kr_sync_info">Seçilen klasördeki habits.json ve log/YYYY-MM.ndjson dosyaları okunur/yazılır. Uygulamaya her giriş-çıkışta otomatik senkron yapılır. Çakışmalarda en yeni zaman damgası kazanır.</string>
     <string name="kr_future_date">İleri tarihe kayıt ekle</string>
+    <string name="kr_pick_date">Tarihe git (ileri/geri)</string>
+    <string name="kr_go_today">Bugüne dön</string>
+    <string name="kr_viewing_date">Görüntülenen: %1$s</string>
 </resources>

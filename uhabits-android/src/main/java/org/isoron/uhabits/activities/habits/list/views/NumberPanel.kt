@@ -23,6 +23,7 @@ import android.content.Context
 import me.tatarka.inject.annotations.Inject
 import org.isoron.platform.time.LocalDate
 import org.isoron.platform.time.getToday
+import org.isoron.uhabits.core.models.KrViewDate
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.inject.ActivityContext
 
@@ -76,7 +77,7 @@ class NumberPanelView(
 
     @Synchronized
     override fun setupButtons() {
-        val today = getToday()
+        val today = KrViewDate.endDate()
 
         buttons.forEachIndexed { index, button ->
             val date = today.minus(index + dataOffset)

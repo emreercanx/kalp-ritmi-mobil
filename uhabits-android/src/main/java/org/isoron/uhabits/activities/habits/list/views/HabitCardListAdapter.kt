@@ -165,6 +165,8 @@ class HabitCardListAdapter(
         else -> null
     }
 
+    fun allHabitsForView(): HabitList = allHabits
+
     fun perfectDue(): Int = state?.perfectDue ?: 0
 
     fun perfectDone(): Int = state?.perfectDone ?: 0

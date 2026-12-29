@@ -19,6 +19,7 @@
 package org.isoron.uhabits.core.ui.screens.habits.list
 
 import org.isoron.platform.time.getToday
+import org.isoron.uhabits.core.models.KrViewDate
 import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.HabitList.Order
@@ -52,7 +53,8 @@ object ListHabitsPresenter {
         view.secondaryOrder = secondaryOrder
 
         val today = getToday()
-        val dateFrom = today.minus(checkmarkCount - 1)
+        val viewEnd = KrViewDate.endDate()
+        val dateFrom = viewEnd.minus(checkmarkCount - 1)
         val todayText = today.year.toString().padStart(4, '0') + "-" +
             today.month.toString().padStart(2, '0') + "-" +
             today.day.toString().padStart(2, '0')
@@ -74,7 +76,7 @@ object ListHabitsPresenter {
         for (habit in view) {
             val id = habit.id ?: continue
             val score = habit.scores[today].value
-            val entries = habit.computedEntries.getByInterval(dateFrom, today)
+            val entries = habit.computedEntries.getByInterval(dateFrom, viewEnd)
             items.add(
                 HabitCardState(
                     id = id,
