@@ -147,6 +147,16 @@ class HabitRepository(private val db: Database) {
         stmt.bindText(16 + o, data.unit)
         if (data.uuid != null) stmt.bindText(17 + o, data.uuid!!) else stmt.bindNull(17 + o)
         stmt.bindText(18 + o, data.category)
+        stmt.bindText(19 + o, data.emoji)
+        stmt.bindText(20 + o, data.krKind)
+        stmt.bindReal(21 + o, data.minimum)
+        stmt.bindReal(22 + o, data.quickValue)
+        stmt.bindReal(23 + o, data.weeklyGoal)
+        stmt.bindText(24 + o, data.pausedFrom)
+        stmt.bindText(25 + o, data.pausedUntil)
+        stmt.bindText(26 + o, data.dayPart)
+        stmt.bindText(27 + o, data.stackAfter)
+        stmt.bindInt(28 + o, data.scheduleDays)
     }
 
     private fun readRow(stmt: PreparedStatement): HabitData {
