@@ -112,6 +112,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         Thread.setDefaultUncaughtExceptionHandler(BaseExceptionHandler(this))
         component.listHabitsBehavior.onStartup()
         rootView.applyRootViewInsets()
+        rootView.onRefreshRequested = { screen.refresh() }
         setContentView(rootView)
     }
 

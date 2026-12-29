@@ -4,7 +4,7 @@ Obsidian'daki **Kalp Ritmi / Ritim** eklentisinin özelliklerini, **Loop Habit T
 
 - **Paket:** `com.emreercanx.kalipritmi` (Loop'un `org.isoron.uhabits` paketiyle çakışmaz; Loop'un üzerine kurulmaz)
 - **Uygulama adı:** Kalp Ritmi
-- **Sürüm:** 0.9.3-kr
+- **Sürüm:** 0.9.4-kr
 - **Temel:** [iSoron/uhabits](https://github.com/iSoron/uhabits) (GPLv3)
 - **Lisans:** GPLv3 — `LICENSE.txt` ve `NOTICE.md` korunmuştur.
 

@@ -60,6 +60,7 @@ class HabitCardListView(
     private var insetDecorationsAdded: Boolean = false
 
     private var dataOffset: Int = 0
+    var onSwipeDays: ((Int) -> Unit)? = null
 
     fun setDataOffset(offset: Int) {
         dataOffset = offset
@@ -113,8 +114,33 @@ class HabitCardListView(
         cardView.setState(state.copy(buttonCount = checkmarkCount))
 
         val detector = GestureDetector(context, CardViewGestureDetector(holder))
+        var downX = 0f
+        var downY = 0f
+        var swiped = false
         cardView.setOnTouchListener { _, ev ->
-            detector.onTouchEvent(ev)
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = ev.x
+                    downY = ev.y
+                    swiped = false
+                    detector.onTouchEvent(ev)
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.x - downX
+                    val dy = ev.y - downY
+                    if (!swiped && kotlin.math.abs(dx) > 140f && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.5f) {
+                        swiped = true
+                        val days = (if (dx < 0) 1 else -1) * (if (checkmarkCount > 0) checkmarkCount else 7)
+                        onSwipeDays?.invoke(days)
+                    }
+                    if (!swiped) detector.onTouchEvent(ev)
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    if (!swiped) detector.onTouchEvent(ev)
+                    swiped = false
+                }
+                else -> if (!swiped) detector.onTouchEvent(ev)
+            }
             true
         }
 

@@ -109,11 +109,45 @@ class ListHabitsRootView(
         )
         addView(rootView, MATCH_PARENT, MATCH_PARENT)
         listAdapter.setListView(listView)
-        header.onDateTap = { openDatePicker() }
-        header.onDateLongTap = { resetToToday() }
-        header.onSwipeDays = { days ->
-            org.isoron.uhabits.core.models.KrViewDate.shift(days)
-            refreshViewForDate()
+        listView.onSwipeDays = { days -> applyDateShift(days) }
+        var hDownX = 0f
+        var hDownY = 0f
+        var hDownTime = 0L
+        var hSwiped = false
+        header.setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    hDownX = ev.x
+                    hDownY = ev.y
+                    hDownTime = System.currentTimeMillis()
+                    hSwiped = false
+                    false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.x - hDownX
+                    val dy = ev.y - hDownY
+                    if (!hSwiped && kotlin.math.abs(dx) > dp(40f) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.5f) {
+                        hSwiped = true
+                        val count = getCheckmarkCountForSwipe()
+                        val days = (if (dx < 0) 1 else -1) * (if (count > 0) count else 7)
+                        applyDateShift(days)
+                    }
+                    false
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    val dx = ev.x - hDownX
+                    val dy = ev.y - hDownY
+                    val elapsed = System.currentTimeMillis() - hDownTime
+                    if (!hSwiped) {
+                        if (kotlin.math.abs(dx) < dp(12f) && kotlin.math.abs(dy) < dp(12f)) {
+                            if (elapsed > 650) resetToToday() else openDatePicker()
+                        }
+                    }
+                    hSwiped = false
+                    false
+                }
+                else -> false
+            }
         }
     }
 
@@ -122,19 +156,34 @@ class ListHabitsRootView(
         updatePerfectDay()
     }
 
+    var onRefreshRequested: (() -> Unit)? = null
+
+    private fun getCheckmarkCountForSwipe(): Int = listView.checkmarkCount
+
+    fun applyDateShift(days: Int) {
+        org.isoron.uhabits.core.models.KrViewDate.shift(days)
+        post { refreshViewForDate() }
+    }
+
     fun refreshViewForDate() {
         listView.setDataOffset(0)
         header.reset()
-        listAdapter.setState(
-            org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsPresenter.buildState(
-                allHabits = habitListForView,
-                filter = listAdapter.filter,
-                primaryOrder = listAdapter.primaryOrder,
-                secondaryOrder = listAdapter.secondaryOrder,
-                checkmarkCount = listView.checkmarkCount,
-                theme = currentTheme(),
+        header.invalidate()
+        val refresh = onRefreshRequested
+        if (refresh != null) {
+            refresh()
+        } else {
+            listAdapter.setState(
+                org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsPresenter.buildState(
+                    allHabits = habitListForView,
+                    filter = listAdapter.filter,
+                    primaryOrder = listAdapter.primaryOrder,
+                    secondaryOrder = listAdapter.secondaryOrder,
+                    checkmarkCount = listView.checkmarkCount,
+                    theme = currentTheme(),
+                )
             )
-        )
+        }
         updatePerfectDay()
     }
 
@@ -148,19 +197,7 @@ class ListHabitsRootView(
                 org.isoron.uhabits.core.models.KrViewDate.setEndDate(
                     org.isoron.platform.time.LocalDate(year, month + 1, dayOfMonth)
                 )
-                listView.setDataOffset(0)
-                header.reset()
-                listAdapter.setState(
-                    org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsPresenter.buildState(
-                        allHabits = habitListForView,
-                        filter = listAdapter.filter,
-                        primaryOrder = listAdapter.primaryOrder,
-                        secondaryOrder = listAdapter.secondaryOrder,
-                        checkmarkCount = listView.checkmarkCount,
-                        theme = currentTheme(),
-                    )
-                )
-                updatePerfectDay()
+                post { refreshViewForDate() }
             },
             cal.get(java.util.Calendar.YEAR),
             cal.get(java.util.Calendar.MONTH),
@@ -170,19 +207,7 @@ class ListHabitsRootView(
 
     fun resetToToday() {
         org.isoron.uhabits.core.models.KrViewDate.goToToday()
-        listView.setDataOffset(0)
-        header.reset()
-        listAdapter.setState(
-            org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsPresenter.buildState(
-                allHabits = habitListForView,
-                filter = listAdapter.filter,
-                primaryOrder = listAdapter.primaryOrder,
-                secondaryOrder = listAdapter.secondaryOrder,
-                checkmarkCount = listView.checkmarkCount,
-                theme = currentTheme(),
-            )
-        )
-        updatePerfectDay()
+        post { refreshViewForDate() }
     }
 
     private fun updatePerfectDay() {
@@ -225,7 +250,7 @@ class ListHabitsRootView(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         val count = getCheckmarkCount()
-        header.setState(HeaderState(count, max(MAX_CHECKMARK_COUNT - count, 0)))
+        header.setState(HeaderState(count, 0))
         listView.checkmarkCount = count
         super.onSizeChanged(w, h, oldw, oldh)
     }
